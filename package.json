@@ -1,0 +1,22 @@
+{
+  "name": "imsr-dmmmsu-sluc",
+  "version": "1.0.0",
+  "description": "Information Management System for Research (IMSR) - DMMMSU South La Union Campus",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "research-management",
+    "dmmmsu-sluc",
+    "imsr",
+    "ched-rpag",
+    "iso-25010"
+  ],
+  "author": "Mia Allysa T. Bretaña & Ara Rivina N. Malaya",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/miaallysabretana-blip/imsr-research-management-system.git"
+  },
+  "license": "ISC"
+}

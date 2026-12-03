@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Local runtime database (auto-generated on startup from seed data)
+imsr_data.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

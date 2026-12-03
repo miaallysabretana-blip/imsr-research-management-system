@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IMSR | Don Mariano Marcos Memorial State University – South La Union Campus</title>
+
+  <!-- Google Fonts: DM Sans & Manrope (as in Figma) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+    rel="stylesheet">
+
+  <!-- jsPDF for Real Verified PDF Manuscript Downloads -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Figma Design System Stylesheet -->
+  <link rel="stylesheet" href="css/style.css?v=17">
+</head>
+
+<body>
+
+  <!-- ======================================================= -->
+  <!-- INSTITUTIONAL LOGIN SCREEN & 1-CLICK DEMO ACCOUNTS      -->
+  <!-- ======================================================= -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <!-- Left Institutional Brand Panel -->
+      <div class="login-brand-panel">
+        <div class="login-brand-top">
+          <div class="logo-mark login-logo-mark">
+            <span>D</span><i></i><b>R</b>
+          </div>
+          <div>
+            <strong>IMSR</strong>
+            <span>DMMMSU–SLUC</span>
+          </div>
+        </div>
+
+        <div class="login-brand-copy">
+          <span class="login-eyebrow">South La Union Campus · Agoo, La Union</span>
+          <h1>Information Management System for Research</h1>
+          <p>Centralized portal for research proposal tracking, college facilitator endorsements, automated deadline
+            reminders, and institutional reports.</p>
+        </div>
+
+        <ul class="login-highlights">
+          <li>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+            <span>5-Step Live Status &amp; Manuscript Tracking</span>
+          </li>
+          <li>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+            <span>Role-Based Access Control (Head, Facilitator, Researcher, Visitor)</span>
+          </li>
+          <li>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+            <span>Protected under Philippine Data Privacy Act (RA 10173)</span>
+          </li>
+        </ul>
+
+        <div class="login-brand-foot">
+          Don Mariano Marcos Memorial State University · IMSR v1.0
+        </div>
+      </div>
+
+      <!-- Right Login Form & Demo Accounts Panel -->
+      <div class="login-form-panel">
+        <div class="login-form-head">
+          <h2>Sign in to IMSR</h2>
+          <p>Use your institutional account or click a demo account below.</p>
+        </div>
+
+        <div class="login-error-banner" id="loginError" style="display: none;"></div>
+
+        <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+          <div class="login-field">
+            <label for="loginEmail">University Email</label>
+            <input type="email" id="loginEmail" required placeholder="name@dmmmsu.edu.ph" autocomplete="username" />
+          </div>
+
+          <div class="login-field">
+            <label for="loginPassword">Password</label>
+            <div class="login-password-wrap">
+              <input type="password" id="loginPassword" required placeholder="Enter password (demo: demo1234)"
+                autocomplete="current-password" />
+              <button type="button" class="toggle-pwd-btn" id="btnTogglePassword" onclick="toggleLoginPassword()"
+                title="Show or hide password">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="primary login-submit-btn" id="btnLoginSubmit">
+            Sign In
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </form>
+
+        <div class="login-divider">
+          <span>Or click a demo account</span>
+        </div>
+
+        <div class="demo-accounts-grid" id="demoAccountsGrid">
+          <button type="button" class="demo-account-btn" data-demo-role="Research Head"
+            onclick="loginWithDemoAccount('Research Head')">
+            <span class="demo-avatar navy">MF</span>
+            <span class="demo-info">
+              <strong>Research Head</strong>
+              <small>Dr. Manuel Flores · Full Approvals &amp; Reports</small>
+              <code>mflores@dmmmsu.edu.ph</code>
+            </span>
+          </button>
+
+          <button type="button" class="demo-account-btn" data-demo-role="College Research Facilitator"
+            onclick="loginWithDemoAccount('College Research Facilitator')">
+            <span class="demo-avatar blue">LM</span>
+            <span class="demo-info">
+              <strong>College Facilitator</strong>
+              <small>Prof. Liza Marquez · Endorse Up to Head</small>
+              <code>lmarquez@dmmmsu.edu.ph</code>
+            </span>
+          </button>
+
+          <button type="button" class="demo-account-btn" data-demo-role="Faculty Researcher"
+            onclick="loginWithDemoAccount('Faculty Researcher')">
+            <span class="demo-avatar green">AR</span>
+            <span class="demo-info">
+              <strong>Faculty Researcher</strong>
+              <small>Dr. Angela Rivera · Submit &amp; Track Own</small>
+              <code>arivera@dmmmsu.edu.ph</code>
+            </span>
+          </button>
+
+          <button type="button" class="demo-account-btn" data-demo-role="Public Visitor"
+            onclick="loginWithDemoAccount('Public Visitor')">
+            <span class="demo-avatar gold">PV</span>
+            <span class="demo-info">
+              <strong>Public Visitor</strong>
+              <small>Guest Access · Approved Research Only</small>
+              <code>No password required</code>
+            </span>
+          </button>
+        </div>
+
+        <p class="demo-hint">Manual demo password for all institutional accounts: <code>demo1234</code></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell">
+
+    <!-- ======================================================= -->
+    <!-- FIGMA SIDEBAR NAVIGATION -->
+    <!-- ======================================================= -->
+    <aside class="sidebar" id="appSidebar">
+      <div class="brand">
+        <div class="logo-mark">
+          <span>D</span><i></i><b>R</b>
+        </div>
+        <div>
+          <strong>IMSR</strong>
+          <span>DMMMSU–SLUC</span>
+        </div>
+        <button class="sidebar-close-btn mobile-close" id="mobileCloseBtn" onclick="toggleSidebar(false)"
+          title="Close navigation sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <nav id="sidebarNav">
+        <button class="active" data-page="Overview" onclick="navigateTo('Overview')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+          </svg>
+          <span>Overview</span>
+          <i class="indicator-dot"></i>
+        </button>
+
+        <button data-page="Research Tracker" onclick="navigateTo('Research Tracker')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+            <path d="M14 2v6h6M8 13h8M8 17h6" />
+          </svg>
+          <span>Research Tracker</span>
+          <i class="indicator-dot"></i>
+        </button>
+
+        <button data-page="Reminders" onclick="navigateTo('Reminders')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+          </svg>
+          <span>Reminders</span>
+          <i class="indicator-dot"></i>
+        </button>
+
+        <button data-page="Reports" onclick="navigateTo('Reports')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 3v18h18" />
+            <path d="m7 16 4-5 3 3 5-7" />
+          </svg>
+          <span>Reports</span>
+          <i class="indicator-dot"></i>
+        </button>
+
+        <button data-page="Access & Logs" onclick="navigateTo('Access & Logs')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M20 13c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V5l8-3 8 3Z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <span>Access & Logs</span>
+          <i class="indicator-dot"></i>
+        </button>
+
+        <button data-page="Public Research" onclick="navigateTo('Public Research')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+          </svg>
+          <span>Public Research</span>
+          <i class="indicator-dot"></i>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button class="sidebar-collapse-btn" onclick="toggleSidebar(false)" title="Close navigation sidebar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m11 17-5-5 5-5M18 17l-5-5 5-5" />
+          </svg>
+          <span>Close sidebar</span>
+        </button>
+        <div class="help-card">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5Z" />
+            <path d="M4 5.5v14" />
+          </svg>
+          <strong>Need help?</strong>
+          <p>Read the IMSR user guide</p>
+          <button
+            onclick="alert('DMMMSU-SLUC IMSR User Guide v1.0\n• Live Status Tracker with 5 steps\n• Automated & 1-Click Email Reminders\n• 1-Click Leader Reports (<15 mins prep)\n• ISO/IEC 25010 Evaluated (Grand Median = 4.30)')">
+            Open guide
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+        <p>IMSR v1.0 · © 2027</p>
+      </div>
+    </aside>
+
+    <!-- ======================================================= -->
+    <!-- MAIN SHELL -->
+    <!-- ======================================================= -->
+    <div class="main-shell">
+
+      <!-- TOPBAR (STICKY) -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-button" id="menuButton" onclick="toggleSidebar()" title="Toggle navigation sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          <div class="visitor-logo" id="visitorLogo" style="display: none;">
+            <div class="logo-mark"><span>D</span><i></i><b>R</b></div>
+            <strong>IMSR Public Research</strong>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="top-icon" id="topSearchIcon" onclick="navigateTo('Research Tracker')" title="Search Research">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+            </svg>
+          </button>
+
+          <button class="top-icon notification" id="topBellIcon" onclick="navigateTo('Reminders')"
+            title="Notifications">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+            </svg>
+            <i></i>
+          </button>
+
+          <!-- FIGMA ROLE SWITCHER -->
+          <label class="role-switcher" id="roleSwitcherLabel">
+            <span class="avatar" id="roleAvatar">MF</span>
+            <span>
+              <b id="roleName">Dr. Manuel Flores</b>
+              <small id="roleDesc">Full campus oversight, final approvals, reports, permissions, and logs</small>
+            </span>
+            <select id="roleSelect" onchange="handleRoleChange(this.value)">
+              <option value="Research Head">Research Head</option>
+              <option value="College Research Facilitator">College Research Facilitator</option>
+              <option value="Faculty Researcher">Faculty Researcher</option>
+              <option value="Public Visitor">Public Visitor</option>
+            </select>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </label>
+
+          <!-- LOG OUT BUTTON -->
+          <button type="button" class="logout-btn" id="btnLogout" onclick="handleLogout()" title="Log out of IMSR">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            <span>Log out</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN CONTENT VIEWPORTS -->
+      <main id="mainContent">
+
+        <!-- =================================================== -->
+        <!-- VIEW 1: OVERVIEW -->
+        <!-- =================================================== -->
+        <div id="page-Overview" class="page-view">
+          <section class="hero">
+            <div>
+              <span class="eyebrow">Academic Year 2026–2027</span>
+              <h1 id="greetingHeading">Good morning, Dr. Flores.</h1>
+              <p id="overviewHeroSubtitle">Here’s what’s happening across campus research today.</p>
+            </div>
+            <div id="heroActionWrap" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+              <button class="primary" id="btnOverviewSubmit" onclick="openSubmissionModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                Submit New Proposal
+              </button>
+              <button class="secondary" id="btnOverviewReport" onclick="navigateTo('Reports')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M3 3v18h18" />
+                  <path d="m7 16 4-5 3 3 5-7" />
+                </svg>
+                Generate summary report
+              </button>
+            </div>
+          </section>
+
+          <!-- Scope Notice -->
+          <div id="scopeNoticeContainer"></div>
+
+          <!-- 4 Stat Cards -->
+          <div class="stats-grid" id="overviewStatsGrid">
+            <div class="stat-card">
+              <div class="stat-icon navy">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                  <path d="M14 2v6h6M8 13h8M8 17h6" />
+                </svg>
+              </div>
+              <div class="stat-main">
+                <p id="overviewStatActiveLabel">Active research</p>
+                <strong id="overviewStatActive">86</strong>
+              </div>
+              <div class="stat-note" id="overviewStatActiveNote">+12 this year</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon amber">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </div>
+              <div class="stat-main">
+                <p id="overviewStatAwaitingLabel">Awaiting review</p>
+                <strong id="overviewStatAwaiting">14</strong>
+              </div>
+              <div class="stat-note" id="overviewStatAwaitingNote">5 need attention</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
+              </div>
+              <div class="stat-main">
+                <p id="overviewStatApprovedLabel">Approved</p>
+                <strong id="overviewStatApproved">38</strong>
+              </div>
+              <div class="stat-note" id="overviewStatApprovedNote">44% approval rate</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon blue">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </div>
+              <div class="stat-main">
+                <p id="overviewStatTotalLabel">Researchers</p>
+                <strong id="overviewStatTotal">124</strong>
+              </div>
+              <div class="stat-note" id="overviewStatTotalNote">Across 6 colleges</div>
+            </div>
+          </div>
+
+          <!-- Upper Dashboard Grid -->
+          <div class="dashboard-grid">
+            <section class="card tracker-preview">
+              <div class="section-head">
+                <div>
+                  <h2>Research status tracker</h2>
+                  <p id="trackerPreviewSubtitle">Latest submissions across all colleges</p>
+                </div>
+                <button class="text-button" onclick="navigateTo('Research Tracker')">
+                  View all
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table id="overviewTable">
+                  <thead>
+                    <tr>
+                      <th style="width: 38%;">Research paper</th>
+                      <th style="width: 18%;">College</th>
+                      <th style="width: 22%;">Status</th>
+                      <th style="width: 22%;">Progress</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overviewTableBody">
+                    <!-- Populated dynamically -->
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <aside class="card deadlines">
+              <div class="section-head">
+                <div>
+                  <h2>Upcoming deadlines</h2>
+                  <p id="deadlinesSubtitle">Next 14 days</p>
+                </div>
+                <button class="icon-button" id="btnDeadlinesBell" onclick="navigateTo('Reminders')">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+                  </svg>
+                </button>
+              </div>
+
+              <div id="overviewDeadlinesList">
+                <div class="deadline-item">
+                  <div class="date-box">
+                    <b>18</b>
+                    <span>MAR</span>
+                  </div>
+                  <div>
+                    <strong>Facilitator review</strong>
+                    <p>7 papers awaiting action</p>
+                  </div>
+                  <span class="days urgent">3 days</span>
+                </div>
+
+                <div class="deadline-item">
+                  <div class="date-box">
+                    <b>24</b>
+                    <span>MAR</span>
+                  </div>
+                  <div>
+                    <strong>Revised manuscript</strong>
+                    <p>4 researchers due</p>
+                  </div>
+                  <span class="days">9 days</span>
+                </div>
+
+                <div class="deadline-item">
+                  <div class="date-box">
+                    <b>29</b>
+                    <span>MAR</span>
+                  </div>
+                  <div>
+                    <strong>Final endorsement</strong>
+                    <p>Research head review</p>
+                  </div>
+                  <span class="days">14 days</span>
+                </div>
+              </div>
+
+              <div id="deadlinesActionWrap">
+                <button class="secondary full" onclick="navigateTo('Reminders')">Manage reminders</button>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Lower Dashboard Grid -->
+          <div class="dashboard-grid lower" id="overviewLowerGrid">
+            <section class="card" id="overviewCollegeBarsCard">
+              <div class="section-head">
+                <div>
+                  <h2>Research by college</h2>
+                  <p>Active and approved papers</p>
+                </div>
+                <span class="legend">
+                  <i></i>Active <i></i>Approved
+                </span>
+              </div>
+              <div class="bars" id="overviewCollegeBars">
+                <!-- Populated dynamically -->
+              </div>
+            </section>
+
+            <section class="card rollout-card">
+              <div class="section-head">
+                <div>
+                  <h2>2027 rollout</h2>
+                  <p>January 5 – December 31, 2027</p>
+                </div>
+                <span class="on-track">On track</span>
+              </div>
+              <div class="rollout-visual">
+                <div class="rollout-ring">
+                  <strong>23%</strong>
+                  <span>complete</span>
+                </div>
+                <div class="milestones">
+                  <p class="done">
+                    <i><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="m5 12 4 4L19 6" />
+                      </svg></i>
+                    <span><b>Project kickoff</b><small>January 5</small></span>
+                  </p>
+                  <p class="current clickable-milestone" onclick="openSystemEvidenceModal()"
+                    title="Click to view verifiable proof of system development">
+                    <i></i>
+                    <span><b>System development</b><small>In progress · Mar–Jun · <u>View Proof &amp;
+                          Evidences</u></small></span>
+                  </p>
+                  <p>
+                    <i></i>
+                    <span><b>Testing & deployment</b><small>July–November</small></span>
+                  </p>
+                  <p>
+                    <i></i>
+                    <span><b>Final sign-off</b><small>December 31</small></span>
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- =================================================== -->
+        <!-- VIEW 2: RESEARCH TRACKER -->
+        <!-- =================================================== -->
+        <div id="page-Research Tracker" class="page-view" style="display: none;">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">Live status tracker</span>
+              <h1>Research submissions</h1>
+              <p>Track every paper from submission through final approval.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <button class="primary" id="btnOpenNewSubmission" onclick="openSubmissionModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                New Submission
+              </button>
+              <span class="live-pill"><i></i> Live updates</span>
+            </div>
+          </div>
+
+          <div id="trackerScopeNoticeContainer"></div>
+
+          <!-- Top Metric Stat Cards matching Overview -->
+          <div class="stats-grid tracker-stats" id="trackerStatsGrid">
+            <div class="stat-card">
+              <div class="stat-icon navy">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+              </div>
+              <div class="stat-main">
+                <p>Total submissions</p>
+                <strong id="trackerStatTotal">25</strong>
+              </div>
+              <div class="stat-note" id="trackerStatTotalNote">Across campus</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon amber">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </div>
+              <div class="stat-main">
+                <p>Facilitator review</p>
+                <strong id="trackerStatReview">7</strong>
+              </div>
+              <div class="stat-note" id="trackerStatReviewNote">Awaiting college action</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon blue">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </div>
+              <div class="stat-main">
+                <p>Endorsed to Head</p>
+                <strong id="trackerStatEndorsed">5</strong>
+              </div>
+              <div class="stat-note" id="trackerStatEndorsedNote">Final review stage</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
+              </div>
+              <div class="stat-main">
+                <p>Approved grants</p>
+                <strong id="trackerStatApproved">13</strong>
+              </div>
+              <div class="stat-note" id="trackerStatApprovedNote">Ready for rollout</div>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <label class="search-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
+              <input type="text" id="trackerQueryInput" placeholder="Search research..."
+                oninput="handleTrackerFilter()">
+            </label>
+
+            <div id="trackerCollegeFilterWrap">
+              <label class="select-wrap">
+                <select id="trackerCollegeSelect" onchange="handleTrackerFilter()">
+                  <option>All colleges</option>
+                  <option>College of Education</option>
+                  <option>College of Computer Science</option>
+                  <option>College of Agriculture</option>
+                  <option>College of Engineering</option>
+                  <option>College of Arts & Sciences</option>
+                  <option>College of Business</option>
+                </select>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </label>
+            </div>
+          </div>
+
+          <section class="card tracker-card-shell">
+            <div class="section-head">
+              <div>
+                <h2>All Research Submissions</h2>
+                <p id="trackerSubmissionsCountSubtitle">Showing active campus proposals and manuscripts</p>
+              </div>
+              <span class="legend">
+                <i></i>Real-time status
+              </span>
+            </div>
+
+            <div class="tracker-table-wrap">
+              <div class="tracker-header-row">
+                <span class="th-paper">Research paper &amp; code</span>
+                <span class="th-college">College</span>
+                <span class="th-status">Review status</span>
+                <span class="th-progress">Milestone progress</span>
+                <span class="th-action">Action</span>
+                <span></span>
+              </div>
+
+              <div class="paper-list" id="trackerPaperListContainer">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- =================================================== -->
+        <!-- VIEW 3: REMINDERS -->
+        <!-- =================================================== -->
+        <div id="page-Reminders" class="page-view" style="display: none;">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">Automatic email reminders</span>
+              <h1>Deadline reminders</h1>
+              <p>Keep every review and revision moving on schedule.</p>
+            </div>
+            <div id="remindersActionBtnWrap">
+              <button class="primary" onclick="openSendReminderModal()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="m22 2-7 20-4-9-9-4Z" />
+                  <path d="M22 2 11 13" />
+                </svg>
+                Send new reminder
+              </button>
+            </div>
+          </div>
+
+          <div id="reminderSuccessBanner" class="success-banner" style="display: none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+            Reminder sent successfully to the selected recipients.
+          </div>
+
+          <div class="reminder-stats">
+            <div>
+              <span>Scheduled</span>
+              <strong id="remCountScheduled">3</strong>
+              <small>Next: tomorrow, 8:00 AM</small>
+            </div>
+            <div>
+              <span>Sent this month</span>
+              <strong id="remCountSent">12</strong>
+              <small>96% email delivery rate</small>
+            </div>
+            <div>
+              <span>Deadlines covered</span>
+              <strong>8</strong>
+              <small>Across all 6 colleges</small>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head padded">
+              <div>
+                <h2>Reminder schedule</h2>
+                <p>Upcoming and recently sent messages</p>
+              </div>
+            </div>
+            <div id="remindersListRows">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- =================================================== -->
+        <!-- VIEW 4: REPORTS & ANALYTICS -->
+        <!-- =================================================== -->
+        <div id="page-Reports" class="page-view" style="display: none;">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">Leadership insights</span>
+              <h1>Reports & analytics</h1>
+              <p>Turn campus research data into decisions in under 15 minutes.</p>
+            </div>
+            <button class="primary" onclick="openExecutiveReportModal()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+              </svg>
+              Generate summary report
+            </button>
+          </div>
+
+          <div id="reportSuccessBanner" class="success-banner" style="display: none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+            2027 Campus Research Summary is ready. Your download will begin shortly.
+          </div>
+
+          <!-- The Core Figma Impact Banner -->
+          <div class="impact-banner">
+            <div>
+              <span>REPORT PREPARATION TIME</span>
+              <strong>15–20 working days</strong>
+            </div>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+            <div>
+              <span>WITH IMSR</span>
+              <strong>Under 15 minutes</strong>
+            </div>
+            <b>Up to 99% faster</b>
+          </div>
+
+          <div class="report-grid">
+            <section class="card chart-card">
+              <div class="section-head">
+                <div>
+                  <h2>Research by college</h2>
+                  <p>Approved studies · 2023–2027</p>
+                </div>
+              </div>
+              <div class="vertical-chart">
+                <div><span>28</span><i style="height: 154px;" /><b>CE</b></div>
+                <div><span>21</span><i style="height: 115px;" /><b>CCS</b></div>
+                <div><span>25</span><i style="height: 137px;" /><b>CA</b></div>
+                <div><span>19</span><i style="height: 104px;" /><b>COE</b></div>
+                <div><span>17</span><i style="height: 93px;" /><b>CAS</b></div>
+                <div><span>14</span><i style="height: 77px;" /><b>CB</b></div>
+              </div>
+            </section>
+
+            <section class="card chart-card">
+              <div class="section-head">
+                <div>
+                  <h2>Year-over-year growth</h2>
+                  <p>Completed research papers</p>
+                </div>
+              </div>
+              <svg class="line-chart" viewBox="0 0 500 200">
+                <path class="area" d="M20 165 L130 145 L240 112 L350 88 L480 30 L480 180 L20 180Z" />
+                <path class="line" d="M20 165 L130 145 L240 112 L350 88 L480 30" />
+                <circle cx="20" cy="165" r="5" />
+                <circle cx="130" cy="145" r="5" />
+                <circle cx="240" cy="112" r="5" />
+                <circle cx="350" cy="88" r="5" />
+                <circle cx="480" cy="30" r="5" />
+              </svg>
+              <div class="year-labels">
+                <span>2023</span><span>2024</span><span>2025</span><span>2026</span><span>2027</span>
+              </div>
+            </section>
+          </div>
+
+          <div class="report-grid">
+            <section class="card iso-card">
+              <div>
+                <span class="eyebrow">ISO/IEC 25010 evaluation</span>
+                <h2>Excellent system quality</h2>
+                <p>Validated by faculty, facilitators, and research leaders.</p>
+                <div class="score">
+                  <strong>4.30</strong>
+                  <span>Grand Median<br /><b>Excellent</b></span>
+                </div>
+              </div>
+              <div class="iso-users">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                <strong>42</strong>
+                <span>evaluation users</span>
+              </div>
+            </section>
+
+            <section class="card rollout-wide">
+              <div class="section-head">
+                <div>
+                  <h2>12-month rollout schedule</h2>
+                  <p>January 5 – December 31, 2027</p>
+                </div>
+                <span class="on-track">On track</span>
+              </div>
+              <div class="timeline">
+                <i></i>
+                <b style="left: 0%;">Kickoff<small>Jan 5</small></b>
+                <b style="left: 22%;">Development<small>Mar–Jun</small></b>
+                <b style="left: 55%;">Testing<small>Jul–Sep</small></b>
+                <b style="left: 78%;">Deployment<small>Oct–Dec</small></b>
+                <b style="left: 100%;">Sign-off<small>Dec 31</small></b>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- =================================================== -->
+        <!-- VIEW 6: ACCESS & LOGS -->
+        <!-- =================================================== -->
+        <div id="page-Access & Logs" class="page-view" style="display: none;">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">Administration</span>
+              <h1>Access & activity</h1>
+              <p>Manage role permissions and review important system events.</p>
+            </div>
+          </div>
+
+          <div class="access-grid">
+            <section class="card permission-card">
+              <div class="section-head">
+                <div>
+                  <h2>Role permissions</h2>
+                  <p>Faculty Researcher</p>
+                </div>
+                <span class="role-chip">124 users</span>
+              </div>
+              <div id="permissionsListRows">
+                <!-- Populated dynamically -->
+              </div>
+            </section>
+
+            <section class="card activity-card">
+              <div class="section-head">
+                <div>
+                  <h2>Recent activity</h2>
+                  <p>Today · All roles</p>
+                </div>
+              </div>
+              <div id="recentActivityRows">
+                <!-- Populated dynamically -->
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- =================================================== -->
+        <!-- VIEW 7: PUBLIC RESEARCH -->
+        <!-- =================================================== -->
+        <div id="page-Public Research" class="page-view" style="display: none;">
+          <div class="library-hero public">
+            <div class="public-brand">
+              <div class="logo-mark"><span>D</span><i></i><b>R</b></div>
+              <span>DMMMSU-SLUC Research</span>
+            </div>
+            <span class="eyebrow">Open knowledge repository</span>
+            <h1>Research that serves communities.</h1>
+            <p>Explore approved studies from Don Mariano Marcos Memorial State University – South La Union Campus.</p>
+            <label class="search-box">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
+              <input type="text" id="publicSearchInput" placeholder="Search by title, author, college, or keyword..."
+                oninput="handlePublicFilter()">
+            </label>
+          </div>
+
+          <div class="library-meta">
+            <p><strong id="publicPapersCount">4</strong> approved research papers</p>
+            <label class="select-wrap">
+              <select>
+                <option>Newest first</option>
+                <option>Oldest first</option>
+              </select>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </label>
+          </div>
+
+          <div class="library-grid" id="publicCardsGrid">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+      </main>
+    </div>
+
+    <!-- Scrim for mobile sidebar -->
+    <div class="scrim" id="mobileScrim" onclick="toggleMobileSidebar(false)"></div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALS -->
+  <!-- ========================================================= -->
+
+  <!-- Modal: Summary Reader / Abstract View -->
+  <div class="modal-overlay" id="paperSummaryModal" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalSummaryTitle">Research Abstract</h3>
+        <button class="icon-button" style="color: white; border: none; background: transparent;"
+          onclick="closeSummaryModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="modalSummaryAuthor" style="font-weight: 700; color: #166b53; margin-bottom: 4px;"></p>
+        <p id="modalSummaryMeta" style="color: #697c84; font-size: 11px; margin-bottom: 16px;"></p>
+        <div
+          style="background: #f8fafb; border: 1px solid #edf1f2; padding: 16px; border-radius: 8px; line-height: 1.6; color: #203a44;">
+          <strong>Abstract Summary:</strong>
+          <p id="modalSummaryText" style="margin-top: 8px;"></p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeSummaryModal()">Close</button>
+        <button class="primary" id="modalDownloadPdfBtn">Download Official PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Submitted Research Paper & Manuscript Viewer -->
+  <div class="modal-overlay" id="proposalViewerModal" style="display: none;">
+    <div class="modal-box proposal-viewer-modal">
+      <div class="modal-head">
+        <div class="viewer-head-title">
+          <div class="viewer-eyebrow">
+            <span class="campus-tag">DMMMSU-SLUC</span>
+            <span class="paper-code-tag" id="pvCode">CCS-2027-018</span>
+            <span id="pvStatusBadge"></span>
+          </div>
+          <h3>Submitted Research Paper &amp; Manuscript Viewer</h3>
+        </div>
+        <button class="icon-button close-btn" onclick="closeProposalViewer()" title="Close Viewer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body viewer-body">
+        <!-- Notification toast inside modal if action taken -->
+        <div id="pvActionToast" class="pv-toast" style="display: none;"></div>
+
+        <!-- 1. FULL RESEARCH PAPER DETAILS -->
+        <section class="viewer-section">
+          <div class="section-title-wrap">
+            <h4 class="viewer-subtitle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+              Full Research Paper Details
+            </h4>
+            <span class="meta-pill" id="pvCollegePill">College of Computer Science</span>
+          </div>
+
+          <h2 id="pvTitle" class="pv-paper-title">AI-Driven Crop Disease Detection for Smallholder Farms</h2>
+
+          <!-- Metadata Grid -->
+          <div class="pv-details-grid">
+            <div class="pv-detail-item">
+              <span class="pv-label">Lead Author &amp; Academic Rank</span>
+              <strong id="pvLeadAuthor">Dr. Maria L. Santos, Ph.D.</strong>
+            </div>
+            <div class="pv-detail-item">
+              <span class="pv-label">Co-Authors / Research Collaborators</span>
+              <strong id="pvCoAuthors">Engr. Jose Carreon, Prof. Liza Marquez</strong>
+            </div>
+            <div class="pv-detail-item">
+              <span class="pv-label">Research Grant / Budget Allocation</span>
+              <strong id="pvBudget" class="budget-highlight">₱480,000.00</strong>
+              <small id="pvBudgetSource">CHED RPAG QF 8.2-22 Allocation</small>
+            </div>
+            <div class="pv-detail-item">
+              <span class="pv-label">Submission &amp; Review Schedule</span>
+              <div class="pv-date-chips">
+                <span class="date-chip">Submitted: <b id="pvSubmittedDate">Mar 08, 2027</b></span>
+                <span class="date-chip deadline">Deadline: <b id="pvDeadlineDate">Apr 15, 2027</b></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scholarly Abstract Card -->
+          <div class="pv-card-block">
+            <div class="pv-block-head">
+              <strong>Executive Abstract</strong>
+              <span class="badge-subtle">Institutional Record</span>
+            </div>
+            <p id="pvAbstract" class="pv-block-text"></p>
+          </div>
+
+          <!-- Methodology Summary Card -->
+          <div class="pv-card-block">
+            <div class="pv-block-head">
+              <strong>Methodology Summary &amp; Experimental Framework</strong>
+              <span class="badge-subtle">Field Validated</span>
+            </div>
+            <p id="pvMethodology" class="pv-block-text"></p>
+          </div>
+        </section>
+
+        <!-- 2. ATTACHED DOCUMENTS & READER -->
+        <section class="viewer-section">
+          <div class="section-title-wrap">
+            <h4 class="viewer-subtitle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path
+                  d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+              Attached Documents &amp; Reader
+            </h4>
+            <span class="docs-count-badge">4 Verified Files</span>
+          </div>
+
+          <div class="pv-docs-grid">
+            <!-- Doc 1: Full Proposal PDF Manuscript with Read Paper button -->
+            <div class="pv-doc-card manuscript-card">
+              <div class="doc-icon-wrap red-doc">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <path d="M9 15h6M9 11h6M9 19h4" />
+                </svg>
+              </div>
+              <div class="doc-details">
+                <span class="doc-badge primary-badge">Full Proposal Manuscript</span>
+                <strong class="doc-filename">Proposal_Manuscript_DMMMSU-SLUC.pdf</strong>
+                <span class="doc-meta">2.4 MB · CHED-RPAG Form 2024 · Verified</span>
+              </div>
+              <div class="doc-actions">
+                <button class="primary read-paper-btn" id="btnReadPaper" onclick="openManuscriptReader()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                  </svg>
+                  Read Paper
+                </button>
+                <button class="secondary doc-download-btn" onclick="downloadCurrentPaperPdf()" title="Download PDF">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- Doc 2: Signed Endorsement Sheet -->
+            <div class="pv-doc-card">
+              <div class="doc-icon-wrap blue-doc">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+              </div>
+              <div class="doc-details">
+                <span class="doc-badge blue-badge">Endorsement Sheet</span>
+                <strong class="doc-filename">Signed_College_Endorsement_Sheet.pdf</strong>
+                <span class="doc-meta">840 KB · Certified Dean &amp; Facilitator Signatures</span>
+              </div>
+              <div class="doc-actions">
+                <button class="secondary doc-download-btn" onclick="viewAttachedDoc('endorsement')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  View Sheet
+                </button>
+              </div>
+            </div>
+
+            <!-- Doc 3: Ethics Clearance Form -->
+            <div class="pv-doc-card">
+              <div class="doc-icon-wrap green-doc">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+              </div>
+              <div class="doc-details">
+                <span class="doc-badge green-badge">Ethics Clearance</span>
+                <strong class="doc-filename">Ethics_Clearance_Form_RERC.pdf</strong>
+                <span class="doc-meta">1.1 MB · RERC Protocol #2027-042 Approved</span>
+              </div>
+              <div class="doc-actions">
+                <button class="secondary doc-download-btn" onclick="viewAttachedDoc('ethics')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  View Form
+                </button>
+              </div>
+            </div>
+
+            <!-- Doc 4: Budget Breakdown -->
+            <div class="pv-doc-card">
+              <div class="doc-icon-wrap gold-doc">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect width="18" height="18" x="3" y="3" rx="2" />
+                  <path d="M3 9h18M3 15h18M9 3v18M15 3v18" />
+                </svg>
+              </div>
+              <div class="doc-details">
+                <span class="doc-badge gold-badge">Line-Item Budget</span>
+                <strong class="doc-filename">Line_Item_Budget_Breakdown.xlsx</strong>
+                <span class="doc-meta">420 KB · Itemized PS, MOOE, CO Breakdown</span>
+              </div>
+              <div class="doc-actions">
+                <button class="secondary doc-download-btn" onclick="viewAttachedDoc('budget')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  View Breakdown
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. SYSTEM DEVELOPMENT STATUS & VERIFIABLE PROOF / EVIDENCES -->
+        <section class="viewer-section" id="pvSystemDevSection">
+          <div class="section-title-wrap">
+            <h4 class="viewer-subtitle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+              </svg>
+              System Development Status &amp; Verifiable Proofs / Evidences
+            </h4>
+            <span class="meta-pill dev-phase-pill" id="pvDevPhasePill">Phase 2: Construction &amp; Prototyping</span>
+          </div>
+
+          <!-- Development Overview Bar -->
+          <div class="dev-summary-bar">
+            <div class="dev-summary-metric">
+              <span class="dev-metric-label">Development Stage</span>
+              <strong id="pvDevStatusText" class="dev-status-highlight">Active Construction (In Progress)</strong>
+            </div>
+            <div class="dev-summary-metric">
+              <span class="dev-metric-label">Milestone Progress</span>
+              <div class="dev-progress-box">
+                <div class="progress"><i id="pvDevProgressBar" class="amber" style="width: 64%;"></i></div>
+                <b id="pvDevProgressNum">64%</b>
+              </div>
+            </div>
+            <div class="dev-summary-metric">
+              <span class="dev-metric-label">Build &amp; Repository</span>
+              <code id="pvDevBuildVer" class="dev-build-code">v0.8.4-beta (build #20270308)</code>
+            </div>
+            <div class="dev-summary-metric">
+              <span class="dev-metric-label">Automated Test Suites</span>
+              <span id="pvDevTestsPassing" class="dev-tests-badge">46 / 48 Passing (95.8%)</span>
+            </div>
+          </div>
+
+          <!-- Verifiable Proofs / Evidence Artifacts Cards -->
+          <div class="pv-docs-grid dev-evidence-grid" id="pvEvidenceCardsGrid">
+            <!-- Dynamically populated -->
+          </div>
+
+          <!-- Primary Evidence Action Button -->
+          <div class="dev-action-footer">
+            <button class="primary" id="btnOpenFullDevEvidence" onclick="openSystemEvidenceModal()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              Inspect Verifiable Proofs &amp; Test Evidence Log
+            </button>
+            <button class="secondary" id="btnDownloadDevCert" onclick="generateDevEvidenceCertPdf()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Export Development Verification Certificate (PDF)
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. REVIEW DECISION CONTROLS -->
+        <section class="viewer-section" id="pvDecisionSection">
+          <div class="section-title-wrap">
+            <h4 class="viewer-subtitle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 11l3 3L22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+              Review Decision Controls &amp; Facilitator Remarks
+            </h4>
+            <span class="role-access-indicator" id="pvRoleIndicator">Authorized Reviewer Access</span>
+          </div>
+
+          <!-- Facilitator Remarks Input -->
+          <div class="remarks-box">
+            <label for="proposalReviewRemarks" class="remarks-label">
+              Facilitator / Reviewer Remarks &amp; Feedback Notes:
+            </label>
+            <textarea id="proposalReviewRemarks" rows="3"
+              placeholder="Enter evaluation notes, technical remarks, endorsement commentary, or required revision points for the author..."></textarea>
+          </div>
+
+          <!-- One-Click Status Actions -->
+          <div class="decision-controls-wrap">
+            <span class="decision-prompt">One-Click Status Actions:</span>
+            <div class="decision-buttons-grid">
+              <button class="decision-btn under-review-btn" data-status="Under Facilitator Review"
+                onclick="handleReviewDecision('Under Facilitator Review')">
+                <span class="btn-dot amber"></span>
+                <span>Under Facilitator Review</span>
+              </button>
+              <button class="decision-btn endorse-btn" data-status="Endorsed to Research Head"
+                onclick="handleReviewDecision('Endorsed to Research Head')">
+                <span class="btn-dot blue"></span>
+                <span>Endorsed to Research Head</span>
+              </button>
+              <button class="decision-btn revision-btn" data-status="Revision Required"
+                onclick="handleReviewDecision('Revision Required')">
+                <span class="btn-dot red"></span>
+                <span>Revision Required</span>
+              </button>
+              <button class="decision-btn approve-btn" data-status="Approved"
+                onclick="handleReviewDecision('Approved')">
+                <span class="btn-dot green"></span>
+                <span>Approved</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeProposalViewer()">Close</button>
+        <button class="primary" onclick="downloadCurrentPaperPdf()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          Download Official PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Interactive Manuscript Reader -->
+  <div class="modal-overlay" id="manuscriptReaderModal" style="display: none; z-index: 120;">
+    <div class="modal-box manuscript-reader-modal">
+      <div class="modal-head reader-head">
+        <div class="reader-branding">
+          <div class="reader-seal">DMMMSU-SLUC</div>
+          <div>
+            <h3>Official Research Manuscript Reader</h3>
+            <p id="readerSub">CHED-RPAG Compliant Research Document</p>
+          </div>
+        </div>
+        <div class="reader-head-actions">
+          <button class="secondary" onclick="downloadCurrentPaperPdf()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download PDF
+          </button>
+          <button class="secondary" onclick="window.print()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect width="12" height="8" x="6" y="14" />
+            </svg>
+            Print
+          </button>
+          <button class="icon-button close-reader-btn" onclick="closeManuscriptReader()"
+            title="Back to Proposal Viewer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body reader-body" id="manuscriptReaderContent">
+        <!-- Populated dynamically by openManuscriptReader() -->
+      </div>
+
+      <div class="modal-foot">
+        <button class="primary" onclick="closeManuscriptReader()">Back to Proposal Viewer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: System Development Proof & Evidence Viewer -->
+  <div class="modal-overlay" id="systemEvidenceModal" style="display: none; z-index: 130;">
+    <div class="modal-box evidence-modal-box">
+      <!-- Modal Header -->
+      <div class="modal-head">
+        <div class="viewer-head-title">
+          <div class="viewer-eyebrow">
+            <span class="campus-tag">DMMMSU-SLUC VERIFIED PROOF</span>
+            <span class="paper-code-tag" id="evModalCode">CCS-2027-018</span>
+            <span class="status green"><span class="status-dot"></span>Verifiable System Development Evidence</span>
+          </div>
+          <h3 id="evModalHeadingTitle">System Development Status &amp; Verifiable Proofs</h3>
+        </div>
+        <button class="icon-button close-btn" onclick="closeSystemEvidenceModal()" title="Close Evidence Viewer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation Tabs for Evidences -->
+      <div class="evidence-nav-tabs">
+        <button class="ev-tab active" id="evTabBtn-architecture" onclick="switchEvidenceTab('architecture')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2 2 7l10 5 10-5-10-5Z" />
+            <path d="m2 17 10 5 10-5" />
+            <path d="m2 12 10 5 10-5" />
+          </svg>
+          1. Architecture &amp; Codebase
+        </button>
+        <button class="ev-tab" id="evTabBtn-testlogs" onclick="switchEvidenceTab('testlogs')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <path d="m9 15 2 2 4-4" />
+          </svg>
+          2. Test Logs &amp; Benchmarks
+        </button>
+        <button class="ev-tab" id="evTabBtn-endorsement" onclick="switchEvidenceTab('endorsement')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          3. Milestone Sign-Offs
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body evidence-body" id="systemEvidenceModalBody">
+        <!-- Content will be rendered dynamically by renderSystemEvidenceModal(code) -->
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-foot evidence-foot">
+        <div class="foot-audit-meta">
+          <span>Cryptographic Hash: <code id="evCryptoHash">SHA256: 7f8a92...c019</code></span>
+          <span>Verified by College Facilitator &amp; Campus Research Directorate</span>
+        </div>
+        <div class="foot-actions">
+          <button class="secondary" onclick="closeSystemEvidenceModal()">Close Evidence Viewer</button>
+          <button class="primary" onclick="generateDevEvidenceCertPdf()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download Official Certificate (PDF)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Send Reminder -->
+  <div class="modal-overlay" id="sendReminderModal" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Send Deadline Reminder</h3>
+        <button class="icon-button" style="color: white; border: none; background: transparent;"
+          onclick="closeSendReminderModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label style="display: block; font-weight: 600; margin-bottom: 4px;">Recipient Target Audience</label>
+        <input type="text" id="customReminderAudience" value="College Faculty Researchers"
+          style="width: 100%; height: 38px; border: 1px solid #d8e2e4; border-radius: 6px; padding: 0 10px; margin-bottom: 14px;">
+
+        <label style="display: block; font-weight: 600; margin-bottom: 4px;">Reminder Subject / Notice Type</label>
+        <input type="text" id="customReminderTitle" value="Upcoming Research Review Deadline"
+          style="width: 100%; height: 38px; border: 1px solid #d8e2e4; border-radius: 6px; padding: 0 10px; margin-bottom: 14px;">
+
+        <label style="display: block; font-weight: 600; margin-bottom: 4px;">Notification Message</label>
+        <textarea id="customReminderMessage" rows="4"
+          style="width: 100%; border: 1px solid #d8e2e4; border-radius: 6px; padding: 10px; font-family: inherit; font-size: 11px;">Dear Faculty Researcher, please be reminded of the upcoming research submission and facilitator review deadlines for Academic Year 2026–2027.</textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeSendReminderModal()">Cancel</button>
+        <button class="primary" onclick="confirmSendReminder()">Send Reminder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 1-Click Executive Summary Report -->
+  <div class="modal-overlay" id="executiveReportModal" style="display: none;">
+    <div class="modal-box" style="max-width: 800px;">
+      <div class="modal-head">
+        <div>
+          <h3>2027 Campus Research Accomplishment Report</h3>
+          <small style="color: #a4bcc1;">Don Mariano Marcos Memorial State University – South La Union Campus</small>
+        </div>
+        <button class="icon-button" style="color: white; border: none; background: transparent;"
+          onclick="closeExecutiveReportModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="impact-banner" style="margin-bottom: 16px; padding: 14px 18px;">
+          <div>
+            <span>INSTITUTIONAL METRIC</span>
+            <strong>Report compiled in 8.4 seconds</strong>
+          </div>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+          <div>
+            <span>TIME SAVINGS</span>
+            <strong>Slashes 15–20 days to &lt; 15 mins</strong>
+          </div>
+          <b>99% Faster</b>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <strong>Summary by College (2027 Campus Audit):</strong>
+          <table style="margin-top: 8px;">
+            <thead>
+              <tr>
+                <th>College Name</th>
+                <th>Active Studies</th>
+                <th>Under Review</th>
+                <th>Approved Studies</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>College of Education</td>
+                <td>18</td>
+                <td>4</td>
+                <td>12</td>
+              </tr>
+              <tr>
+                <td>College of Computer Science</td>
+                <td>15</td>
+                <td>3</td>
+                <td>9</td>
+              </tr>
+              <tr>
+                <td>College of Agriculture</td>
+                <td>14</td>
+                <td>3</td>
+                <td>8</td>
+              </tr>
+              <tr>
+                <td>College of Engineering</td>
+                <td>13</td>
+                <td>2</td>
+                <td>7</td>
+              </tr>
+              <tr>
+                <td>College of Arts & Sciences</td>
+                <td>11</td>
+                <td>1</td>
+                <td>6</td>
+              </tr>
+              <tr>
+                <td>College of Business</td>
+                <td>9</td>
+                <td>1</td>
+                <td>5</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="window.print()">Print Formatted Report</button>
+        <button class="primary" onclick="exportCsvReport()">Export to CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Submit New Research Proposal & Manuscript Upload -->
+  <div class="modal-overlay" id="submissionModal" style="display: none;">
+    <div class="modal-box submission-modal-box">
+      <div class="modal-head">
+        <div>
+          <div class="viewer-eyebrow">
+            <span class="campus-tag">DMMMSU-SLUC</span>
+            <span class="paper-code-tag">RPAG Form 1</span>
+          </div>
+          <h3>Submit New Research Proposal &amp; Manuscript</h3>
+        </div>
+        <button class="icon-button close-btn" onclick="closeSubmissionModal()" title="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="newProposalForm" onsubmit="handleProposalSubmit(event)">
+        <div class="modal-body" style="max-height: 72vh; overflow-y: auto; padding: 20px 24px;">
+          <div class="sub-alert-box">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <div>
+              <strong>Faculty Researcher Submission Portal</strong>
+              <p>Your proposal will be digitally routed to your College Research Facilitator for initial completeness
+                review.</p>
+            </div>
+          </div>
+
+          <!-- Title -->
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label for="subTitle"><strong>Research Proposal Title <span
+                  style="color: #ef4444;">*</span></strong></label>
+            <input type="text" id="subTitle" required placeholder="e.g. AI-Assisted Telemetry for Coastal Aqua-Farms..."
+              class="full-input" />
+          </div>
+
+          <!-- 2-col row: College & Thematic Area -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="subCollege"><strong>Academic College <span style="color: #ef4444;">*</span></strong></label>
+              <select id="subCollege" required class="full-input">
+                <option value="CCS">College of Computer Science (CCS)</option>
+                <option value="CE">College of Education (CE)</option>
+                <option value="CA">College of Agriculture (CA)</option>
+                <option value="COE">College of Engineering (COE)</option>
+                <option value="CAS">College of Arts &amp; Sciences (CAS)</option>
+                <option value="CCHAMS">College of Community Health &amp; Allied Med (CCHAMS)</option>
+                <option value="CF">College of Fisheries (CF)</option>
+                <option value="CB">College of Business (CB)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="subThematic"><strong>Thematic Area / Priority Agenda</strong></label>
+              <select id="subThematic" class="full-input">
+                <option value="Smart Analytics and Engineering Innovations">Smart Analytics and Engineering Innovations
+                </option>
+                <option value="Digital Agriculture & Artificial Intelligence">Digital Agriculture &amp; Artificial
+                  Intelligence</option>
+                <option value="Inclusive Education & Pedagogy">Inclusive Education &amp; Pedagogy</option>
+                <option value="Climate-Resilient Agriculture & Food Security">Climate-Resilient Agriculture &amp; Food
+                  Security</option>
+                <option value="Disaster Risk Reduction & Smart Infrastructure">Disaster Risk Reduction &amp; Smart
+                  Infrastructure</option>
+                <option value="Public Health & Telehealth Systems">Public Health &amp; Telehealth Systems</option>
+                <option value="Socio-Economic Development & Sustainable Tourism">Socio-Economic Development &amp;
+                  Sustainable Tourism</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 2-col row: Author & Email -->
+          <div class="form-grid-2" style="margin-top: 14px;">
+            <div class="form-group">
+              <label for="subLeadAuthor"><strong>Lead Proponent Name <span
+                    style="color: #ef4444;">*</span></strong></label>
+              <input type="text" id="subLeadAuthor" required class="full-input" />
+            </div>
+
+            <div class="form-group">
+              <label for="subEmail"><strong>Proponent University Email <span
+                    style="color: #ef4444;">*</span></strong></label>
+              <input type="email" id="subEmail" required class="full-input" placeholder="faculty@dmmmsu.edu.ph" />
+            </div>
+          </div>
+
+          <!-- Co-Authors & Budget -->
+          <div class="form-grid-2" style="margin-top: 14px;">
+            <div class="form-group">
+              <label for="subCoAuthors"><strong>Co-Investigators / Co-Authors (Optional)</strong></label>
+              <input type="text" id="subCoAuthors" placeholder="e.g. Prof. J. Dela Cruz, Engr. M. Santos"
+                class="full-input" />
+            </div>
+
+            <div class="form-group">
+              <label for="subBudget"><strong>Proposed Budget (Estimated)</strong></label>
+              <input type="text" id="subBudget" value="₱280,000.00" class="full-input" />
+            </div>
+          </div>
+
+          <!-- Abstract -->
+          <div class="form-group" style="margin-top: 14px;">
+            <label for="subAbstract"><strong>Proposal Abstract &amp; Executive Summary <span
+                  style="color: #ef4444;">*</span></strong></label>
+            <textarea id="subAbstract" required rows="4" class="full-input"
+              placeholder="Briefly describe the research rationale, objectives, methodology, and expected beneficiaries..."></textarea>
+          </div>
+
+          <!-- Upload Manuscript & Attachments Section -->
+          <div class="form-group" style="margin-top: 16px;">
+            <label><strong>Upload Research Manuscript &amp; Required Documents (PDF / XLSX)</strong></label>
+            <div class="dropzone-box" onclick="document.getElementById('subFileInput').click()">
+              <input type="file" id="subFileInput" multiple accept=".pdf,.docx,.xlsx" style="display: none;"
+                onchange="handleFileSelection(this.files)" />
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                style="color: #16a34a; margin-bottom: 8px;">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <strong>Click or drag files here to upload</strong>
+              <p>Supports Proposal Manuscript (.pdf), Signed Endorsement (.pdf), Ethics Clearance (.pdf), and Budget
+                (.xlsx)</p>
+            </div>
+
+            <!-- File previews -->
+            <div id="subUploadedFilesList" class="uploaded-files-chips"
+              style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px;">
+              <span class="file-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg> Proposal_Manuscript.pdf (Attached)</span>
+              <span class="file-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg> Signed_College_Endorsement.pdf (Attached)</span>
+              <span class="file-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg> Line_Item_Budget.xlsx (Attached)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="secondary" onclick="closeSubmissionModal()">Cancel</button>
+          <button type="submit" class="primary" id="btnSubmitProposal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+            Submit Proposal for Review
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script src="js/app.js?v=11"></script>
+</body>
+
+</html>
