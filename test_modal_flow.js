@@ -28,6 +28,10 @@ const requiredModalElements = [
   'pvDecisionSection',
   'pvRoleIndicator',
   'proposalReviewRemarks',
+  'pvSubmitRow',
+  'pvRoutingPreview',
+  'pvRoutingPreviewText',
+  'btnSubmitReviewDecision',
   'manuscriptReaderModal',
   'manuscriptReaderContent'
 ];
@@ -120,7 +124,11 @@ requiredModalElements.forEach(id => {
     setAttribute: () => {},
     getAttribute: () => '',
     classList: {
-      toggle: () => {}
+      classes: new Set(),
+      add(c) { this.classes.add(c); },
+      remove(...cs) { cs.forEach(c => this.classes.delete(c)); },
+      toggle(c, v) { v ? this.classes.add(c) : this.classes.delete(c); },
+      contains(c) { return this.classes.has(c); }
     }
   };
 });
@@ -171,12 +179,27 @@ if (document.getElementById('pvBudget').textContent !== paper1.budget) {
   throw new Error('pvBudget not populated correctly');
 }
 
-// 3. Test Status Decision Update to "Endorsed to Research Head"
+// 3. Test Selecting Status, Recipient Reminder Preview & Submitting Decision (as College Research Facilitator)
+appState.currentRole = 'College Research Facilitator';
 document.getElementById('proposalReviewRemarks').value = 'Test endorsement remark from verification script.';
-handleReviewDecision('Endorsed to Research Head');
+selectReviewStatus('Endorsed to Research Head');
+if (!document.getElementById('pvRoutingPreviewText').innerHTML.includes('Dr. Manuel Flores')) {
+  throw new Error('Routing preview did not display Campus Research Head recipient for Endorsed to Research Head');
+}
+if (document.getElementById('btnSubmitReviewDecision').disabled) {
+  throw new Error('Submit button should be enabled after selecting a status');
+}
+const remindersBefore = appState.reminders.length;
+submitReviewDecision();
 
 if (paper1.status !== 'Endorsed to Research Head') {
   throw new Error('Status not updated to Endorsed to Research Head');
+}
+if (appState.reminders.length !== remindersBefore + 1) {
+  throw new Error('Automatic reminder was not added to Reminders upon Submit Decision');
+}
+if (!document.getElementById('pvRoutingPreviewText').innerHTML.includes('Reminder Sent')) {
+  throw new Error('Confirmation banner did not display Reminder Sent notice');
 }
 if (paper1.progress !== 68) {
   throw new Error('Progress % not updated to 68%');
@@ -218,11 +241,18 @@ if (paper1.status !== 'Endorsed to Research Head') {
   throw new Error('Status should remain Endorsed to Research Head after blocked Approved attempt');
 }
 
-// 5. Test Research Head CAN grant final Approved status
+// 5. Test Research Head CAN grant final Approved status, CANNOT endorse to themselves
 appState.currentRole = 'Research Head';
 openProposalViewer('CCS-2027-018');
 if (approveBtn.disabled || approveBtn.classes.has('head-only-locked')) {
   throw new Error('Approved button must be enabled and unlocked for Research Head');
+}
+if (!endorseBtn.disabled || !endorseBtn.classes.has('facilitator-only-locked')) {
+  throw new Error('Endorsed to Research Head button must be disabled and locked (Facilitator Only) for Research Head');
+}
+selectReviewStatus('Endorsed to Research Head');
+if (appState.pendingReviewStatus === 'Endorsed to Research Head') {
+  throw new Error('Research Head must not be able to select Endorsed to Research Head');
 }
 document.getElementById('proposalReviewRemarks').value = 'Final campus approval granted.';
 handleReviewDecision('Approved');

@@ -357,6 +357,21 @@ const INITIAL_DATA = {
       status: "Delivered",
       daysNotice: 2,
       messageSnippet: "Facilitator endorsed paper IMSR-2027-0103 for executive sign-off and CHED reporting inclusion."
+    },
+    {
+      id: "REM-006",
+      paperId: "CE-2027-011",
+      paperTitle: "Digital Literacy and Adaptive Learning in Early Childhood",
+      recipientName: "Dr. Angela P. Rivera",
+      recipientEmail: "arivera@dmmmsu.edu.ph",
+      college: "CE",
+      type: "Grant Liquidation Alert",
+      trigger: "Automated Cron Job",
+      sentBy: "IMSR Auto Scheduler",
+      timestamp: "2027-03-17 08:00:00",
+      status: "Scheduled",
+      daysNotice: 5,
+      messageSnippet: "Liquidation Alert: Please submit financial liquidation report and official receipts for ₱195,000.00 grant before Mar 22, 2027."
     }
   ],
   auditLogs: [
@@ -616,6 +631,21 @@ function logActivity(user, role, action, target, details, ip = '127.0.0.1') {
   return newLog;
 }
 
+// Security: Input Sanitizer & Brute-Force Rate Limiter (5 attempts -> 15 min lockout)
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
+const loginRateLimiter = new Map();
+
+function sanitizeServerInput(val) {
+  if (val === null || val === undefined) return '';
+  return String(val)
+    .replace(/<\s*script[^>]*>[\s\S]*?<\s*\/\s*script\s*>/gi, '')
+    .replace(/javascript\s*:/gi, '')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .trim();
+}
+
 // HTTP Server
 const server = http.createServer(async (req, res) => {
   const parsedUrl = url.parse(req.url, true);
@@ -710,6 +740,22 @@ const server = http.createServer(async (req, res) => {
   if (method === 'POST' && pathname === '/api/auth/login') {
     try {
       const body = await parseJsonBody(req);
+      const clientIp = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'local').toString();
+      const now = Date.now();
+      const rateState = loginRateLimiter.get(clientIp) || { count: 0, lockedUntil: 0 };
+
+      if (!body.demo && rateState.lockedUntil > now) {
+        return sendJson(res, 429, {
+          success: false,
+          locked: true,
+          error: 'Too many failed login attempts (5/5). Temporarily locked for 15 minutes.'
+        });
+      }
+      if (rateState.lockedUntil > 0 && rateState.lockedUntil <= now) {
+        rateState.count = 0;
+        rateState.lockedUntil = 0;
+      }
+
       const demoAccounts = [
         { role: 'Research Head', name: 'Dr. Manuel Flores', email: 'mflores@dmmmsu.edu.ph', password: 'demo1234', avatar: 'MF' },
         { role: 'College Research Facilitator', name: 'Prof. Liza Marquez', email: 'lmarquez@dmmmsu.edu.ph', password: 'demo1234', avatar: 'LM' },
@@ -728,8 +774,36 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (!account) {
-        return sendJson(res, 401, { success: false, error: 'Invalid institutional email or password.' });
+        rateState.count += 1;
+        if (rateState.count >= MAX_LOGIN_ATTEMPTS) {
+          rateState.lockedUntil = now + LOGIN_LOCKOUT_MS;
+          loginRateLimiter.set(clientIp, rateState);
+          logActivity(
+            'IMSR Security',
+            'System',
+            'Brute-Force Lockout Triggered',
+            clientIp,
+            '5 consecutive failed login attempts; manual login throttled for 15 minutes.'
+          );
+          saveDb();
+          return sendJson(res, 429, {
+            success: false,
+            locked: true,
+            attempts: rateState.count,
+            error: 'Too many failed login attempts (5/5). Temporarily locked for 15 minutes.'
+          });
+        }
+        loginRateLimiter.set(clientIp, rateState);
+        return sendJson(res, 401, {
+          success: false,
+          attempts: rateState.count,
+          remainingAttempts: MAX_LOGIN_ATTEMPTS - rateState.count,
+          error: 'Invalid institutional email or password.'
+        });
       }
+
+      // Reset lockout counter on successful or demo login
+      loginRateLimiter.delete(clientIp);
 
       logActivity(
         account.name,
@@ -752,12 +826,13 @@ const server = http.createServer(async (req, res) => {
   if (method === 'POST' && pathname === '/api/auth/logout') {
     try {
       const body = await parseJsonBody(req);
+      const isTimeout = body.reason === 'inactivity_timeout';
       logActivity(
-        body.user || 'User',
-        body.role || 'Unknown Role',
-        'User Signed Out',
+        sanitizeServerInput(body.user || 'User'),
+        sanitizeServerInput(body.role || 'Unknown Role'),
+        isTimeout ? 'Auto-Logout (15-Min Inactivity)' : 'User Signed Out',
         'IMSR Session',
-        `User logged out of IMSR portal.`
+        isTimeout ? 'Session automatically ended after 15 minutes of inactivity.' : 'User logged out of IMSR portal.'
       );
       saveDb();
       return sendJson(res, 200, { success: true });
@@ -773,15 +848,15 @@ const server = http.createServer(async (req, res) => {
       const newId = `IMSR-2027-${String(db.papers.length + 101).padStart(4, '0')}`;
       const newPaper = {
         id: newId,
-        title: body.title || 'Untitled Research Paper',
-        leadAuthor: body.leadAuthor || 'Faculty Proponent',
-        coAuthors: body.coAuthors || [],
-        authorEmail: body.authorEmail || 'researcher@dmmmsu.edu.ph',
-        college: body.college || 'CCS',
+        title: sanitizeServerInput(body.title) || 'Untitled Research Paper',
+        leadAuthor: sanitizeServerInput(body.leadAuthor) || 'Faculty Proponent',
+        coAuthors: Array.isArray(body.coAuthors) ? body.coAuthors.map(sanitizeServerInput) : [],
+        authorEmail: sanitizeServerInput(body.authorEmail) || 'researcher@dmmmsu.edu.ph',
+        college: sanitizeServerInput(body.college) || 'CCS',
         status: 'Submitted',
-        thematicArea: body.thematicArea || 'Smart Analytics and Engineering Innovations',
+        thematicArea: sanitizeServerInput(body.thematicArea) || 'Smart Analytics and Engineering Innovations',
         sdg: body.sdg || ["SDG 4: Quality Education", "SDG 9: Industry, Innovation"],
-        abstract: body.abstract || 'No abstract provided.',
+        abstract: sanitizeServerInput(body.abstract) || 'No abstract provided.',
         submittedDate: new Date().toISOString().split('T')[0],
         endorsementDate: null,
         approvedDate: null,
@@ -822,13 +897,20 @@ const server = http.createServer(async (req, res) => {
       const actingRole = body.actingRole || 'College Research Facilitator';
       const isResearchHead = actingRole === 'Research Head';
       const isFacilitator = actingRole === 'College Research Facilitator' || actingRole === 'College Facilitator';
+      const isFacultyRevisionResubmit = actingRole === 'Faculty Researcher'
+        && body.status === 'Under Facilitator Review'
+        && (paper.status === 'Revision Required' || body.isRevisionResubmit === true);
 
-      if (!isResearchHead && !isFacilitator) {
+      if (!isResearchHead && !isFacilitator && !isFacultyRevisionResubmit) {
         return sendJson(res, 403, { error: 'Forbidden: Only Research Head or College Research Facilitator can update proposal status.' });
       }
 
       if (isFacilitator && body.status === 'Approved') {
         return sendJson(res, 403, { error: 'Forbidden: Final Approved status is reserved exclusively for the Research Head. College Facilitators can only endorse up to Endorsed to Research Head.' });
+      }
+
+      if (isResearchHead && body.status === 'Endorsed to Research Head') {
+        return sendJson(res, 403, { error: 'Forbidden: Only College Research Facilitators endorse proposals to the Research Head.' });
       }
 
       if (isFacilitator && paper.status === 'Approved') {
@@ -838,7 +920,7 @@ const server = http.createServer(async (req, res) => {
       const prevStatus = paper.status;
       paper.status = body.status;
       if (body.feedback) {
-        paper.feedback = body.feedback;
+        paper.feedback = sanitizeServerInput(body.feedback);
       }
       if (body.reviewer) {
         paper.currentReviewer = body.reviewer;

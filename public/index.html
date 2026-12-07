@@ -17,7 +17,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <!-- Figma Design System Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 
 <body>
@@ -156,7 +156,7 @@
           </button>
         </div>
 
-        <p class="demo-hint">Manual demo password for all institutional accounts: <code>demo1234</code></p>
+        <p class="demo-hint">Manual demo password: <code>demo1234</code> · Auto-locks after 5 wrong tries · 15-min idle timeout</p>
       </div>
     </div>
   </div>
@@ -720,8 +720,8 @@
           <div class="page-heading">
             <div>
               <span class="eyebrow">Automatic email reminders</span>
-              <h1>Deadline reminders</h1>
-              <p>Keep every review and revision moving on schedule.</p>
+              <h1>Deadline &amp; liquidation reminders</h1>
+              <p>Keep every review, revision, and grant liquidation moving on schedule.</p>
             </div>
             <div id="remindersActionBtnWrap">
               <button class="primary" onclick="openSendReminderModal()">
@@ -753,9 +753,9 @@
               <small>96% email delivery rate</small>
             </div>
             <div>
-              <span>Deadlines covered</span>
-              <strong>8</strong>
-              <small>Across all 6 colleges</small>
+              <span>Liquidation alerts</span>
+              <strong id="remCountLiquidation">3</strong>
+              <small id="remLiquidationSub">Funded studies pending liquidation</small>
             </div>
           </div>
 
@@ -1069,6 +1069,18 @@
               <span class="pv-label">Research Grant / Budget Allocation</span>
               <strong id="pvBudget" class="budget-highlight">₱480,000.00</strong>
               <small id="pvBudgetSource">CHED RPAG QF 8.2-22 Allocation</small>
+              <div id="pvLiquidationWrap" class="pv-liquidation-wrap">
+                <span id="pvLiquidationBadge" class="liquidation-chip pending">Not Yet Disbursed</span>
+                <small id="pvLiquidationFileNote" class="liquidation-file-note" style="display: none;"></small>
+                <div id="pvLiquidationActions" class="liquidation-actions" style="display: none;">
+                  <button type="button" class="liq-btn alert" id="btnSendLiquidationAlert" onclick="sendLiquidationAlertForCurrentPaper()">
+                    Send Liquidation Alert
+                  </button>
+                  <button type="button" class="liq-btn done" id="btnMarkLiquidated" onclick="markCurrentPaperLiquidated()">
+                    Mark Liquidated
+                  </button>
+                </div>
+              </div>
             </div>
             <div class="pv-detail-item">
               <span class="pv-label">Submission &amp; Review Schedule</span>
@@ -1302,31 +1314,149 @@
               placeholder="Enter evaluation notes, technical remarks, endorsement commentary, or required revision points for the author..."></textarea>
           </div>
 
-          <!-- One-Click Status Actions -->
+          <!-- Review Status Actions -->
           <div class="decision-controls-wrap">
-            <span class="decision-prompt">One-Click Status Actions:</span>
+            <span class="decision-prompt">Select Status Action, Review Reminder Recipient, then Submit:</span>
             <div class="decision-buttons-grid">
-              <button class="decision-btn under-review-btn" data-status="Under Facilitator Review"
-                onclick="handleReviewDecision('Under Facilitator Review')">
+              <button type="button" class="decision-btn under-review-btn" data-status="Under Facilitator Review"
+                onclick="selectReviewStatus('Under Facilitator Review')">
                 <span class="btn-dot amber"></span>
                 <span>Under Facilitator Review</span>
               </button>
-              <button class="decision-btn endorse-btn" data-status="Endorsed to Research Head"
-                onclick="handleReviewDecision('Endorsed to Research Head')">
+              <button type="button" class="decision-btn endorse-btn" data-status="Endorsed to Research Head"
+                onclick="selectReviewStatus('Endorsed to Research Head')">
                 <span class="btn-dot blue"></span>
                 <span>Endorsed to Research Head</span>
               </button>
-              <button class="decision-btn revision-btn" data-status="Revision Required"
-                onclick="handleReviewDecision('Revision Required')">
+              <button type="button" class="decision-btn revision-btn" data-status="Revision Required"
+                onclick="selectReviewStatus('Revision Required')">
                 <span class="btn-dot red"></span>
                 <span>Revision Required</span>
               </button>
-              <button class="decision-btn approve-btn" data-status="Approved"
-                onclick="handleReviewDecision('Approved')">
+              <button type="button" class="decision-btn approve-btn" data-status="Approved"
+                onclick="selectReviewStatus('Approved')">
                 <span class="btn-dot green"></span>
                 <span>Approved</span>
               </button>
             </div>
+
+            <!-- Live Recipient Reminder Preview & Submit Button -->
+            <div class="decision-submit-bar" id="pvSubmitRow">
+              <div class="routing-preview-box" id="pvRoutingPreview">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+                </svg>
+                <span id="pvRoutingPreviewText">Click a status button above to see who will receive the reminder, then click <strong>Submit Decision</strong>.</span>
+              </div>
+              <button type="button" class="primary decision-submit-btn" id="btnSubmitReviewDecision" onclick="submitReviewDecision()" disabled>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+                <span>Submit &amp; Send Reminder</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. FACULTY RESEARCHER: UPLOAD REVISED MANUSCRIPT & RESUBMIT -->
+        <section class="viewer-section revision-upload-section" id="pvRevisionUploadSection" style="display: none;">
+          <div class="section-title-wrap">
+            <h4 class="viewer-subtitle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              Upload Revised Manuscript &amp; Resubmit
+            </h4>
+            <span class="role-access-indicator revision-tag">Revision Required · Action Needed</span>
+          </div>
+
+          <div class="rev-dropzone" onclick="document.getElementById('revFileInput').click()">
+            <input type="file" id="revFileInput" accept=".pdf,.docx,.xlsx" style="display: none;" onchange="handleRevisionFileSelect(this.files)" />
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <div>
+              <strong>Click to attach your revised manuscript (.pdf, .docx)</strong>
+              <p>Replaces the previous draft and routes back to your College Research Facilitator.</p>
+            </div>
+          </div>
+          <div id="revSelectedFileChip" class="rev-file-chip-wrap"></div>
+
+          <div class="remarks-box" style="margin-top: 12px;">
+            <label for="revNotesInput" class="remarks-label">Summary of Revisions Made:</label>
+            <textarea id="revNotesInput" rows="2" placeholder="Briefly describe what you updated based on the reviewer's remarks..."></textarea>
+          </div>
+
+          <div class="rev-submit-row">
+            <div class="routing-preview-box ready">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+              </svg>
+              <span><strong>Reminder will be sent to:</strong> College Research Facilitator (Prof. Liza Marquez) — Notifying that your revised manuscript is ready for re-evaluation.</span>
+            </div>
+            <button type="button" class="primary decision-submit-btn" id="btnSubmitRevision" onclick="handleRevisionResubmit()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+              <span>Upload &amp; Resubmit Revision</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 6. FACULTY RESEARCHER: UPLOAD LIQUIDATION REPORT & RECEIVING COPY -->
+        <section class="viewer-section liquidation-upload-section" id="pvLiquidationUploadSection" style="display: none;">
+          <div class="section-title-wrap">
+            <h4 class="viewer-subtitle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <polyline points="9 15 12 12 15 15" />
+              </svg>
+              Upload Liquidation Report &amp; Accounting Receiving Copy
+            </h4>
+            <span class="role-access-indicator liquidation-tag">Grant Liquidation Due · Action Needed</span>
+          </div>
+
+          <div class="rev-dropzone liq-dropzone" onclick="document.getElementById('liqFileInput').click()">
+            <input type="file" id="liqFileInput" accept=".pdf,.xlsx,.jpg,.jpeg,.png" style="display: none;" onchange="handleLiquidationFileSelect(this.files)" />
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <div>
+              <strong>Click to attach scanned Liquidation Report / Official Receipts (.pdf, .xlsx, .jpg)</strong>
+              <p>Submit original receipts to Accounting, then upload your stamped receiving copy &amp; financial report here for Research Head clearance.</p>
+            </div>
+          </div>
+          <div id="liqSelectedFileChip" class="rev-file-chip-wrap"></div>
+
+          <div class="remarks-box" style="margin-top: 12px;">
+            <label for="liqNotesInput" class="remarks-label">Accounting Receiving Reference &amp; Liquidation Notes:</label>
+            <textarea id="liqNotesInput" rows="2" placeholder="e.g., Submitted original Official Receipts to Accounting Office (Ref #ACC-2027-019). Attached stamped receiving copy and disbursement summary..."></textarea>
+          </div>
+
+          <div class="rev-submit-row">
+            <div class="routing-preview-box ready">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+              </svg>
+              <span><strong>Reminder will be sent to:</strong> Campus Research Head (Dr. Manuel Flores) &amp; Campus Accounting Office — Notifying that your Liquidation Report is ready for verification.</span>
+            </div>
+            <button type="button" class="primary decision-submit-btn" id="btnSubmitLiquidationReport" onclick="handleLiquidationReportSubmit()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+              <span>Upload &amp; Submit Liquidation</span>
+            </button>
           </div>
         </section>
       </div>
@@ -1478,6 +1608,15 @@
         </button>
       </div>
       <div class="modal-body">
+        <label style="display: block; font-weight: 600; margin-bottom: 4px;">Reminder Template / Notice Category</label>
+        <select id="customReminderPreset" onchange="applyReminderPreset()"
+          style="width: 100%; height: 38px; border: 1px solid #d8e2e4; border-radius: 6px; padding: 0 10px; margin-bottom: 14px; background: #fff; font-family: inherit; font-size: 12px;">
+          <option value="review">Review / Submission Deadline</option>
+          <option value="liquidation">Grant Liquidation Alert (Financial Report &amp; Receipts Due)</option>
+          <option value="revision">Revised Manuscript Follow-Up</option>
+          <option value="endorsement">Final Endorsement Notice</option>
+        </select>
+
         <label style="display: block; font-weight: 600; margin-bottom: 4px;">Recipient Target Audience</label>
         <input type="text" id="customReminderAudience" value="College Faculty Researchers"
           style="width: 100%; height: 38px; border: 1px solid #d8e2e4; border-radius: 6px; padding: 0 10px; margin-bottom: 14px;">
@@ -1754,7 +1893,7 @@
   </div>
 
   <!-- Application Logic -->
-  <script src="js/app.js?v=11"></script>
+  <script src="js/app.js?v=18"></script>
 </body>
 
 </html>

@@ -91,13 +91,21 @@ const mockElements = {
   pvMethodology: { textContent: '' },
   proposalReviewRemarks: { value: '' },
   pvActionToast: { style: {} },
-  proposalViewerModal: { style: {} }
+  proposalViewerModal: { style: {} },
+  remindersActionBtnWrap: { style: {} },
+  remCountSent: { textContent: '' },
+  remCountScheduled: { textContent: '' },
+  remindersListRows: { innerHTML: '' },
+  pvRevisionUploadSection: { style: {} },
+  revNotesInput: { value: '' },
+  revFileInput: { value: '' },
+  revSelectedFileChip: { innerHTML: '' }
 };
 
 const sandbox = {
   document: {
     addEventListener: () => {},
-    getElementById: (id) => mockElements[id] || { style: {}, classList: { toggle: () => {} }, textContent: '', innerHTML: '' },
+    getElementById: (id) => mockElements[id] || { style: {}, classList: { toggle: () => {}, add: () => {}, remove: () => {} }, textContent: '', innerHTML: '' },
     querySelectorAll: () => []
   },
   window: {
@@ -153,6 +161,23 @@ assert('Research Tracker DOES NOT contain CCS-2027-018', !trackerHtml.includes('
 assert('Research Tracker DOES NOT contain CA-2027-012', !trackerHtml.includes('CA-2027-012'));
 assert('Research Tracker top stats count equals 3', parseInt(mockElements.trackerStatTotal.textContent, 10) === 3);
 assert('Research Tracker top note indicates "Proponent submissions"', mockElements.trackerStatTotalNote.textContent === 'Proponent submissions');
+
+// 6b. Verify Notification Bell / Read-Only Reminders Access for Faculty Researcher
+assert('Faculty Researcher can open Reminders via notification bell', vm.runInContext("isPageAllowed('Faculty Researcher', 'Reminders')", sandbox) === true);
+vm.runInContext('renderRemindersPage();', sandbox);
+assert('Send new reminder button stays hidden for Faculty Researcher', mockElements.remindersActionBtnWrap.style.display === 'none');
+assert('Faculty Researcher sees faculty deadline reminders', mockElements.remindersListRows.innerHTML.includes('Revised manuscript deadline'));
+assert('Faculty Researcher does not see Research Head-only reminders', !mockElements.remindersListRows.innerHTML.includes('Final endorsement reminder'));
+
+// 6c. Verify Revised Manuscript Upload & Resubmission on Revision Required Paper (CE-2027-024)
+vm.runInContext("openProposalViewer('CE-2027-024');", sandbox);
+assert('Revision Upload panel is visible when Faculty Researcher opens Revision Required paper', mockElements.pvRevisionUploadSection.style.display === 'block');
+mockElements.revNotesInput.value = 'Added Section 3.2 parental consent forms and DepEd Region 1 rubric.';
+vm.runInContext("handleRevisionFileSelect([{ name: 'CE-2027-024_Revised_v2.pdf', size: 204800 }]); handleRevisionResubmit();", sandbox);
+const revisedPaper = vm.runInContext("appState.papers.find(p => p.code === 'CE-2027-024')", sandbox);
+assert('Resubmitting revised manuscript moves paper back to Under Facilitator Review', revisedPaper.status === 'Under Facilitator Review' && revisedPaper.documents[0].name === 'CE-2027-024_Revised_v2.pdf');
+assert('Resubmitting revised manuscript notifies College Research Facilitator', vm.runInContext("appState.reminders[0].audience.includes('Prof. Liza Marquez')", sandbox));
+assert('Revision Upload panel hides once paper is back Under Facilitator Review', mockElements.pvRevisionUploadSection.style.display === 'none');
 
 // 7. Verify Switching Back to Research Head Restores Campus-Wide View
 console.log('\n--- 4. Simulating Role Switch back to Research Head ---');

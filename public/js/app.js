@@ -27,6 +27,8 @@ const INITIAL_PAPERS = [
     status: 'Approved',
     progress: 100,
     tone: 'green',
+    liquidationStatus: 'Pending Liquidation',
+    liquidationDue: 'Apr 05, 2027',
     remarks: 'Approved for institutional deployment across all 6 campus colleges and formal handover to Campus MIS Office.',
     abstract: 'State universities in the Philippines face severe administrative bottlenecks due to physical paper filings and manual review endorsements. This study presents the design, deployment, and evaluation of the Information Management System for Research (IMSR) for DMMMSU-SLUC. Built on James Martin\'s Rapid Application Development (RAD) framework, the system features a live tracking dashboard, one-click CHED compliance reports, automated reminder cron jobs, and a digital archive. Evaluation with 42 academic stakeholders using ISO/IEC 25010 confirmed very high acceptability (Grand Median = 4.30).',
     methodology: 'Descriptive-developmental research design utilizing James Martin\'s 4-stage Rapid Application Development (RAD) lifecycle (Requirements Planning, User Design, Core Construction, Cutover) coupled with an empirical ISO/IEC 25010 software quality evaluation with 42 academic respondents (37 faculty researchers and 5 research office personnel).',
@@ -127,6 +129,8 @@ const INITIAL_PAPERS = [
     status: 'Approved',
     progress: 100,
     tone: 'green',
+    liquidationStatus: 'Pending Liquidation',
+    liquidationDue: 'Mar 26, 2027',
     remarks: 'Approved for campus deployment and MDRRMO integration by Campus Research Head Dr. Manuel Flores.',
     abstract: 'Details the engineering development and watershed deployment of an autonomous, solar-powered hydrologic telemetry station designed for the Agoo-Tubao river basin. Utilizing ultrasonic water level transducers, tipping-bucket precipitation sensors, and LoRaWAN long-range telemetry, the system transmits early flood surge warnings directly to municipal disaster risk reduction officials.',
     methodology: 'Iterative hardware prototype prototyping with ESP32-S3 microcontrollers, solar MPPT battery management, and IP67 weatherized enclosures. Network performance was benchmarked across 12-kilometer line-of-sight and non-line-of-sight topographical profiles, with packet reception rates exceeding 98.4% during monsoon simulation trials.',
@@ -177,6 +181,8 @@ const INITIAL_PAPERS = [
     status: 'Approved',
     progress: 100,
     tone: 'green',
+    liquidationStatus: 'Liquidation Due Soon',
+    liquidationDue: 'Mar 22, 2027',
     remarks: 'Approved by Campus Research Head Dr. Manuel Flores for immediate municipal rollout and extension deployment.',
     abstract: 'Investigates mobile-assisted adaptive literacy software intervention outcomes among 120 early-grade learners across public primary schools in South La Union. Standardized pre- and post-intervention evaluations demonstrated significant statistical gains in phonemic decoding and vocabulary acquisition.',
     methodology: 'Mixed-method longitudinal study across 6 partner schools. Quantitative pre- and post-assessments (EGRA) coupled with classroom video interaction analysis and teacher structured evaluations.',
@@ -223,10 +229,11 @@ const LIBRARY_PAPERS = [
 ];
 
 const INITIAL_REMINDERS = [
-  { id: 'r1', title: 'Facilitator review due', audience: '7 College Facilitators', date: 'Mar 17, 2027 · 8:00 AM', state: 'Scheduled' },
-  { id: 'r2', title: 'Revised manuscript deadline', audience: '4 Faculty Researchers', date: 'Mar 21, 2027 · 9:00 AM', state: 'Scheduled' },
-  { id: 'r3', title: 'Final endorsement reminder', audience: 'Research Head', date: 'Mar 27, 2027 · 8:00 AM', state: 'Scheduled' },
-  { id: 'r4', title: 'Monthly progress check-in', audience: '32 Faculty Researchers', date: 'Mar 10, 2027 · 8:00 AM', state: 'Sent' },
+  { id: 'r5', title: 'Grant liquidation alert: Financial Report & Official Receipts Due (CE-2027-011 & COE-2027-009)', audience: 'Dr. Angela Rivera & 2 Funded Faculty Researchers', date: 'Mar 22, 2027 · 8:00 AM', state: 'Scheduled', category: 'Liquidation' },
+  { id: 'r1', title: 'Facilitator review due', audience: '7 College Facilitators', date: 'Mar 17, 2027 · 8:00 AM', state: 'Scheduled', category: 'Review' },
+  { id: 'r2', title: 'Revised manuscript deadline', audience: '4 Faculty Researchers', date: 'Mar 21, 2027 · 9:00 AM', state: 'Scheduled', category: 'Revision' },
+  { id: 'r3', title: 'Final endorsement reminder', audience: 'Research Head', date: 'Mar 27, 2027 · 8:00 AM', state: 'Scheduled', category: 'Endorsement' },
+  { id: 'r4', title: 'Monthly progress check-in', audience: '32 Faculty Researchers', date: 'Mar 10, 2027 · 8:00 AM', state: 'Sent', category: 'Progress' },
 ];
 
 const ROLE_COPY = {
@@ -250,6 +257,27 @@ const DEMO_ACCOUNTS = [
   { role: 'Public Visitor', name: 'Public Visitor', avatar: 'PV', title: 'Visitor', email: 'visitor@dmmmsu.edu.ph', password: '' },
 ];
 
+// Security Controls Configuration (Matches RA 10173 & Security Specification)
+const SECURITY_CONFIG = {
+  MAX_FAILED_ATTEMPTS: 5,
+  LOCKOUT_DURATION_MS: 15 * 60 * 1000,   // 15-minute lockout after 5 wrong passwords
+  INACTIVITY_TIMEOUT_MS: 15 * 60 * 1000  // 15-minute automatic inactivity logout
+};
+
+// HTML / XSS Input Sanitizer
+function sanitizeInput(raw) {
+  if (raw === null || raw === undefined) return '';
+  return String(raw)
+    .replace(/<\s*script[^>]*>[\s\S]*?<\s*\/\s*script\s*>/gi, '')
+    .replace(/javascript\s*:/gi, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .trim();
+}
+
 // Application State
 let appState = {
   isAuthenticated: false,
@@ -257,6 +285,12 @@ let appState = {
   currentRole: 'Research Head',
   currentPage: 'Overview',
   currentViewingCode: 'CCS-2027-018',
+  pendingReviewStatus: null,
+  pendingRevisionFileName: '',
+  pendingLiquidationFileName: '',
+  failedLoginAttempts: 0,
+  loginLockedUntil: 0,
+  lastActivityAt: Date.now(),
   papers: [...INITIAL_PAPERS],
   reminders: [...INITIAL_REMINDERS],
   sentReminderIds: [],
@@ -277,7 +311,7 @@ let appState = {
 // Navigation Guard
 function isPageAllowed(role, pageName) {
   if (role === 'Public Visitor') return pageName === 'Public Research';
-  if (role === 'Faculty Researcher') return !['Reports', 'Access & Logs', 'Reminders'].includes(pageName);
+  if (role === 'Faculty Researcher') return !['Reports', 'Access & Logs'].includes(pageName);
   if (role === 'College Research Facilitator') return pageName !== 'Access & Logs' && pageName !== 'Reports';
   return true;
 }
@@ -303,9 +337,60 @@ function toggleLoginPassword() {
   pwdInput.type = pwdInput.type === 'password' ? 'text' : 'password';
 }
 
+let inactivityIntervalId = null;
+
+function recordUserActivity() {
+  if (appState.isAuthenticated) {
+    appState.lastActivityAt = Date.now();
+  }
+}
+
+function checkInactivityTimeout(nowMs) {
+  const now = typeof nowMs === 'number' ? nowMs : Date.now();
+  if (!appState.isAuthenticated) return false;
+  if (now - appState.lastActivityAt >= SECURITY_CONFIG.INACTIVITY_TIMEOUT_MS) {
+    handleLogout('inactivity');
+    return true;
+  }
+  return false;
+}
+
+function startInactivityMonitor() {
+  appState.lastActivityAt = Date.now();
+  if (typeof setInterval === 'function' && !inactivityIntervalId) {
+    inactivityIntervalId = setInterval(() => {
+      checkInactivityTimeout();
+    }, 30000);
+  }
+}
+
+function stopInactivityMonitor() {
+  if (inactivityIntervalId && typeof clearInterval === 'function') {
+    clearInterval(inactivityIntervalId);
+    inactivityIntervalId = null;
+  }
+}
+
+function updateLoginLockUI() {
+  const btn = document.getElementById('btnLoginSubmit');
+  const now = Date.now();
+  const isLocked = appState.loginLockedUntil > now;
+  if (btn) {
+    btn.disabled = isLocked;
+    btn.style.opacity = isLocked ? '0.55' : '1';
+    btn.style.cursor = isLocked ? 'not-allowed' : 'pointer';
+  }
+  return isLocked;
+}
+
 function completeSignIn(account, isDemoClick) {
   appState.isAuthenticated = true;
   appState.currentUserEmail = account.email;
+  appState.failedLoginAttempts = 0;
+  appState.loginLockedUntil = 0;
+  appState.lastActivityAt = Date.now();
+  updateLoginLockUI();
+  startInactivityMonitor();
 
   // Persist active session for page refresh convenience
   try {
@@ -313,7 +398,8 @@ function completeSignIn(account, isDemoClick) {
       sessionStorage.setItem('imsr_auth_session', JSON.stringify({
         role: account.role,
         email: account.email,
-        name: account.name
+        name: account.name,
+        lastActivityAt: appState.lastActivityAt
       }));
     }
   } catch (e) {}
@@ -350,10 +436,43 @@ function completeSignIn(account, isDemoClick) {
   handleRoleChange(account.role);
 }
 
+function registerFailedLogin(reasonPrefix) {
+  appState.failedLoginAttempts += 1;
+  const remaining = SECURITY_CONFIG.MAX_FAILED_ATTEMPTS - appState.failedLoginAttempts;
+
+  if (appState.failedLoginAttempts >= SECURITY_CONFIG.MAX_FAILED_ATTEMPTS) {
+    appState.loginLockedUntil = Date.now() + SECURITY_CONFIG.LOCKOUT_DURATION_MS;
+    updateLoginLockUI();
+    appState.recentActivity.unshift({
+      initial: 'SY',
+      name: 'IMSR Security',
+      action: 'Brute-force protection triggered: 5 consecutive failed logins (15-min lockout)',
+      time: 'Just now'
+    });
+    showLoginError('Security Lockout: 5 consecutive failed login attempts. Manual login is temporarily locked for 15 minutes (or click a Demo Account button below).');
+  } else {
+    showLoginError(`${reasonPrefix} (Attempt ${appState.failedLoginAttempts} of ${SECURITY_CONFIG.MAX_FAILED_ATTEMPTS} — ${remaining} left before 15-minute lockout).`);
+  }
+}
+
 function handleLoginSubmit(event) {
   if (event && typeof event.preventDefault === 'function') {
     event.preventDefault();
   }
+
+  // Enforce 15-minute lockout after 5 consecutive failed attempts
+  const now = Date.now();
+  if (appState.loginLockedUntil > now) {
+    const minsLeft = Math.max(1, Math.ceil((appState.loginLockedUntil - now) / 60000));
+    updateLoginLockUI();
+    showLoginError(`Security Lockout active: Too many failed password attempts. Please wait ${minsLeft} minute(s) or click a Demo Account button below.`);
+    return;
+  } else if (appState.loginLockedUntil > 0 && appState.loginLockedUntil <= now) {
+    appState.loginLockedUntil = 0;
+    appState.failedLoginAttempts = 0;
+    updateLoginLockUI();
+  }
+
   const emailEl = document.getElementById('loginEmail');
   const pwdEl = document.getElementById('loginPassword');
   const email = emailEl ? emailEl.value.trim().toLowerCase() : '';
@@ -361,12 +480,12 @@ function handleLoginSubmit(event) {
 
   const account = DEMO_ACCOUNTS.find(acc => acc.email.toLowerCase() === email);
   if (!account) {
-    showLoginError('Account not found. Use a demo email (e.g. mflores@dmmmsu.edu.ph) or click one of the Demo Account buttons below.');
+    registerFailedLogin('Account not found. Use a demo email (e.g. mflores@dmmmsu.edu.ph)');
     return;
   }
 
   if (account.role !== 'Public Visitor' && password !== account.password) {
-    showLoginError('Incorrect password. Demo password is "demo1234", or click a Demo Account button below to sign in instantly.');
+    registerFailedLogin('Incorrect password (demo password: demo1234)');
     return;
   }
 
@@ -385,11 +504,13 @@ function loginWithDemoAccount(role) {
   completeSignIn(account, true);
 }
 
-function handleLogout() {
+function handleLogout(reason) {
   const activeRole = appState.currentRole;
   const user = ROLE_USERS[activeRole] || { name: 'User', avatar: 'US' };
+  const isInactivity = reason === 'inactivity';
 
   appState.isAuthenticated = false;
+  stopInactivityMonitor();
 
   try {
     if (typeof sessionStorage !== 'undefined') {
@@ -407,7 +528,7 @@ function handleLogout() {
   appState.recentActivity.unshift({
     initial: user.avatar,
     name: user.name,
-    action: `Signed out (${activeRole})`,
+    action: isInactivity ? `Auto-logged out after 15 minutes of inactivity (${activeRole})` : `Signed out (${activeRole})`,
     time: 'Just now'
   });
 
@@ -415,7 +536,7 @@ function handleLogout() {
     fetch('/api/auth/logout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user: user.name, role: activeRole })
+      body: JSON.stringify({ user: user.name, role: activeRole, reason: isInactivity ? 'inactivity_timeout' : 'manual' })
     }).catch(() => {});
   } catch (e) {}
 
@@ -424,7 +545,12 @@ function handleLogout() {
     pwdEl.value = '';
     pwdEl.type = 'password';
   }
-  showLoginError('');
+
+  if (isInactivity) {
+    showLoginError('Session expired: You were automatically logged out after 15 minutes of inactivity for security.');
+  } else {
+    showLoginError('');
+  }
 
   const loginScreen = document.getElementById('loginScreen');
   if (loginScreen) loginScreen.style.display = 'flex';
@@ -441,8 +567,21 @@ function initAuthSession() {
 
   const loginScreen = document.getElementById('loginScreen');
   if (saved && saved.role && ROLE_USERS[saved.role]) {
+    // Check if stored session has exceeded 15 minutes of inactivity
+    if (saved.lastActivityAt && (Date.now() - saved.lastActivityAt >= SECURITY_CONFIG.INACTIVITY_TIMEOUT_MS)) {
+      try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('imsr_auth_session'); } catch (e) {}
+      appState.isAuthenticated = false;
+      if (loginScreen) loginScreen.style.display = 'flex';
+      showLoginError('Session expired: You were automatically logged out after 15 minutes of inactivity for security.');
+      renderSidebarNav();
+      renderRoleSwitcher();
+      renderCurrentView();
+      return;
+    }
     appState.isAuthenticated = true;
     appState.currentUserEmail = saved.email || ROLE_USERS[saved.role].email;
+    appState.lastActivityAt = Date.now();
+    startInactivityMonitor();
     if (loginScreen) loginScreen.style.display = 'none';
     handleRoleChange(saved.role);
   } else {
@@ -457,6 +596,9 @@ function initAuthSession() {
 // Initialize on DOM Ready
 document.addEventListener('DOMContentLoaded', () => {
   initAuthSession();
+  ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(evt => {
+    document.addEventListener(evt, recordUserActivity, { passive: true });
+  });
 });
 
 // Role Switcher Handler
@@ -691,10 +833,27 @@ function renderOverviewPage() {
   const deadlinesList = document.getElementById('overviewDeadlinesList');
   const deadlinesSubtitle = document.getElementById('deadlinesSubtitle');
   if (deadlinesList) {
+    const pendingLiqPapers = getScopedPapers(role).filter(p => p.status === 'Approved' && p.liquidationStatus !== 'Liquidated');
     if (isFaculty) {
-      if (deadlinesSubtitle) deadlinesSubtitle.textContent = 'My active proposal deadlines';
+      if (deadlinesSubtitle) deadlinesSubtitle.textContent = 'My active proposal & liquidation deadlines';
+      const myLiqPaper = pendingLiqPapers[0];
+      const isLiqSubmitted = myLiqPaper && myLiqPaper.liquidationStatus === 'Liquidation Submitted';
+      const liqItemHtml = myLiqPaper ? `
+        <div class="deadline-item" onclick="openProposalViewer('${myLiqPaper.code}')" style="cursor: pointer;" title="Click to view or upload grant liquidation report">
+          <div class="date-box">
+            <b>22</b>
+            <span>MAR</span>
+          </div>
+          <div>
+            <strong>${isLiqSubmitted ? 'Liquidation submitted' : 'Grant liquidation alert'}</strong>
+            <p>${myLiqPaper.code} · ${myLiqPaper.budget} (${isLiqSubmitted ? 'For Research Head Verification' : 'Accounting'})</p>
+          </div>
+          <span class="days ${isLiqSubmitted ? '' : 'urgent'}">${isLiqSubmitted ? 'Pending' : '5 days'}</span>
+        </div>
+      ` : '';
       deadlinesList.innerHTML = `
-        <div class="deadline-item">
+        ${liqItemHtml}
+        <div class="deadline-item" onclick="openProposalViewer('CE-2027-024')" style="cursor: pointer;">
           <div class="date-box">
             <b>21</b>
             <span>MAR</span>
@@ -717,21 +876,10 @@ function renderOverviewPage() {
           </div>
           <span class="days">19 days</span>
         </div>
-
-        <div class="deadline-item">
-          <div class="date-box">
-            <b>10</b>
-            <span>APR</span>
-          </div>
-          <div>
-            <strong>Quarterly progress check</strong>
-            <p>College Research Committee</p>
-          </div>
-          <span class="days">29 days</span>
-        </div>
       `;
     } else {
-      if (deadlinesSubtitle) deadlinesSubtitle.textContent = 'Next 14 days';
+      if (deadlinesSubtitle) deadlinesSubtitle.textContent = 'Next 14 days (Reviews & Liquidations)';
+      const liqCount = pendingLiqPapers.length;
       deadlinesList.innerHTML = `
         <div class="deadline-item">
           <div class="date-box">
@@ -745,6 +893,18 @@ function renderOverviewPage() {
           <span class="days urgent">3 days</span>
         </div>
 
+        <div class="deadline-item" onclick="navigateTo('Reminders')" style="cursor: pointer;" title="View grant liquidation alerts">
+          <div class="date-box">
+            <b>22</b>
+            <span>MAR</span>
+          </div>
+          <div>
+            <strong>Grant liquidation alert</strong>
+            <p>${liqCount} funded ${liqCount === 1 ? 'study' : 'studies'} pending liquidation</p>
+          </div>
+          <span class="days urgent">5 days</span>
+        </div>
+
         <div class="deadline-item">
           <div class="date-box">
             <b>24</b>
@@ -755,18 +915,6 @@ function renderOverviewPage() {
             <p>4 researchers due</p>
           </div>
           <span class="days">9 days</span>
-        </div>
-
-        <div class="deadline-item">
-          <div class="date-box">
-            <b>29</b>
-            <span>MAR</span>
-          </div>
-          <div>
-            <strong>Final endorsement</strong>
-            <p>Research head review</p>
-          </div>
-          <span class="days">14 days</span>
         </div>
       `;
     }
@@ -1001,23 +1149,61 @@ function approvePaper(code) {
 // VIEW 3: REMINDERS
 // -------------------------------------------------------------------
 function renderRemindersPage() {
-  const canSend = appState.currentRole === 'Research Head' || appState.currentRole === 'College Research Facilitator';
+  const role = appState.currentRole;
+  const isFaculty = role === 'Faculty Researcher';
+  const canSend = role === 'Research Head' || role === 'College Research Facilitator';
   const actionBtnWrap = document.getElementById('remindersActionBtnWrap');
   if (actionBtnWrap) actionBtnWrap.style.display = canSend ? 'block' : 'none';
 
+  // Scope reminders for Faculty Researcher so they only see their own / faculty notifications
+  const visibleReminders = isFaculty
+    ? appState.reminders.filter(r => {
+        const aud = (r.audience || '').toLowerCase();
+        return aud.includes('rivera') || aud.includes('faculty') || aud.includes('researcher') || aud.includes('all');
+      })
+    : appState.reminders;
+
   // Stats
-  const sentCount = 12 + appState.sentReminderIds.length;
-  document.getElementById('remCountSent').textContent = sentCount;
-  document.getElementById('remCountScheduled').textContent = Math.max(0, 3 - appState.sentReminderIds.filter(id => id.startsWith('r')).length);
+  const elSent = document.getElementById('remCountSent');
+  const elSched = document.getElementById('remCountScheduled');
+  const elLiq = document.getElementById('remCountLiquidation');
+  const elLiqSub = document.getElementById('remLiquidationSub');
+  const pendingLiqCount = getScopedPapers(role).filter(p => p.status === 'Approved' && p.liquidationStatus !== 'Liquidated').length;
+
+  if (elLiq) elLiq.textContent = pendingLiqCount;
+  if (elLiqSub) {
+    elLiqSub.textContent = isFaculty
+      ? (pendingLiqCount > 0 ? 'Your funded study due for liquidation' : 'All your grants liquidated')
+      : 'Funded studies pending liquidation';
+  }
+
+  if (isFaculty) {
+    const mySent = visibleReminders.filter(r => r.state === 'Sent' || appState.sentReminderIds.includes(r.id)).length;
+    const mySched = visibleReminders.filter(r => r.state === 'Scheduled' && !appState.sentReminderIds.includes(r.id)).length;
+    if (elSent) elSent.textContent = mySent;
+    if (elSched) elSched.textContent = mySched;
+  } else {
+    const sentCount = 12 + appState.sentReminderIds.length;
+    const schedCount = visibleReminders.filter(r => r.state === 'Scheduled' && !appState.sentReminderIds.includes(r.id)).length;
+    if (elSent) elSent.textContent = sentCount;
+    if (elSched) elSched.textContent = schedCount;
+  }
 
   const container = document.getElementById('remindersListRows');
   if (!container) return;
 
+  if (visibleReminders.length === 0) {
+    container.innerHTML = '<div class="empty">No notifications or deadline reminders for your account yet.</div>';
+    return;
+  }
+
   let html = '';
-  appState.reminders.forEach(r => {
+  visibleReminders.forEach(r => {
     const isSent = r.state === 'Sent' || appState.sentReminderIds.includes(r.id);
     const stateBadge = isSent ? 'Sent' : r.state;
     const canSendThis = canSend && !isSent && r.state === 'Scheduled';
+    const isLiquidation = r.category === 'Liquidation' || (r.title || '').toLowerCase().includes('liquidation');
+    const categoryBadge = isLiquidation ? '<span class="reminder-category-pill">Liquidation Alert</span>' : '';
 
     html += `
       <div class="reminder-row">
@@ -1027,7 +1213,7 @@ function renderRemindersPage() {
           </svg>
         </div>
         <div>
-          <h3>${r.title}</h3>
+          <h3>${r.title}${categoryBadge}</h3>
           <p>${r.audience}</p>
         </div>
         <div class="reminder-date">
@@ -1054,8 +1240,41 @@ function sendReminderNow(reminderId) {
   }
 }
 
-function openSendReminderModal() {
-  document.getElementById('sendReminderModal').style.display = 'flex';
+function openSendReminderModal(preset) {
+  const modal = document.getElementById('sendReminderModal');
+  const presetEl = document.getElementById('customReminderPreset');
+  if (preset && presetEl) {
+    presetEl.value = preset;
+    applyReminderPreset();
+  }
+  if (modal) modal.style.display = 'flex';
+}
+
+function applyReminderPreset() {
+  const presetEl = document.getElementById('customReminderPreset');
+  const audEl = document.getElementById('customReminderAudience');
+  const titleEl = document.getElementById('customReminderTitle');
+  const msgEl = document.getElementById('customReminderMessage');
+  if (!presetEl) return;
+
+  const val = presetEl.value;
+  if (val === 'liquidation') {
+    if (audEl) audEl.value = 'Funded Faculty Researchers (Pending Liquidation)';
+    if (titleEl) titleEl.value = 'Grant Liquidation Alert: Financial Report & Official Receipts Due';
+    if (msgEl) msgEl.value = 'Dear Faculty Researcher, please submit your Liquidation Report, Official Receipts (ORs), and supporting disbursement vouchers to the DMMMSU-SLUC Accounting & Research Office before the grant liquidation cutoff.';
+  } else if (val === 'revision') {
+    if (audEl) audEl.value = 'Faculty Researchers with Pending Revisions';
+    if (titleEl) titleEl.value = 'Revised Manuscript Resubmission Deadline';
+    if (msgEl) msgEl.value = 'Dear Faculty Researcher, please upload your revised research manuscript addressing facilitator comments before the scheduled revision cutoff date.';
+  } else if (val === 'endorsement') {
+    if (audEl) audEl.value = 'College Research Facilitators';
+    if (titleEl) titleEl.value = 'Final Endorsement Notice to Research Head';
+    if (msgEl) msgEl.value = 'Dear College Research Facilitator, please finalize college endorsements for pending proposals so they can proceed to the Campus Research Head.';
+  } else {
+    if (audEl) audEl.value = 'College Faculty Researchers';
+    if (titleEl) titleEl.value = 'Upcoming Research Review Deadline';
+    if (msgEl) msgEl.value = 'Dear Faculty Researcher, please be reminded of the upcoming research submission and facilitator review deadlines for Academic Year 2026–2027.';
+  }
 }
 
 function closeSendReminderModal() {
@@ -1063,8 +1282,12 @@ function closeSendReminderModal() {
 }
 
 function confirmSendReminder() {
-  const title = document.getElementById('customReminderTitle').value.trim() || 'Research Deadline Alert';
-  const audience = document.getElementById('customReminderAudience').value.trim() || 'Selected Researchers';
+  const title = sanitizeInput(document.getElementById('customReminderTitle').value) || 'Research Deadline Alert';
+  const audience = sanitizeInput(document.getElementById('customReminderAudience').value) || 'Selected Researchers';
+  const msgEl = document.getElementById('customReminderMessage');
+  const messageSnippet = sanitizeInput(msgEl ? msgEl.value : '');
+  const presetEl = document.getElementById('customReminderPreset');
+  const isLiq = (presetEl && presetEl.value === 'liquidation') || title.toLowerCase().includes('liquidation');
   
   const newId = `rem-${Date.now()}`;
   appState.reminders.unshift({
@@ -1072,16 +1295,34 @@ function confirmSendReminder() {
     title,
     audience,
     date: 'Today · Sent',
-    state: 'Sent'
+    state: 'Sent',
+    category: isLiq ? 'Liquidation' : 'Review'
   });
   appState.sentReminderIds.push(newId);
 
   appState.recentActivity.unshift({
     initial: ROLE_USERS[appState.currentRole].avatar,
     name: ROLE_USERS[appState.currentRole].name,
-    action: `Sent reminder: “${title}”`,
+    action: `Sent ${isLiq ? 'liquidation alert' : 'reminder'}: “${title}”`,
     time: 'Just now'
   });
+
+  try {
+    fetch('/api/reminders/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        paperTitle: title,
+        recipientName: audience,
+        recipientEmail: 'faculty@dmmmsu.edu.ph',
+        type: isLiq ? 'Grant Liquidation Alert' : title,
+        trigger: '1-Click Manual',
+        sentBy: `${ROLE_USERS[appState.currentRole].name} (${appState.currentRole})`,
+        actingRole: appState.currentRole,
+        messageSnippet: messageSnippet || title
+      })
+    }).catch(() => {});
+  } catch (err) {}
 
   closeSendReminderModal();
   showReminderBanner();
@@ -1516,6 +1757,49 @@ function openProposalViewer(code) {
   if (pvBudgetSource) pvBudgetSource.textContent = paper.budgetSource || 'CHED Institutional Allocation';
   if (pvSubmittedDate) pvSubmittedDate.textContent = paper.date;
   if (pvDeadlineDate) pvDeadlineDate.textContent = paper.deadline || 'Apr 15, 2027';
+
+  // Populate Grant Liquidation Status & Quick Actions
+  const pvLiqBadge = document.getElementById('pvLiquidationBadge');
+  const pvLiqFileNote = document.getElementById('pvLiquidationFileNote');
+  const pvLiqActions = document.getElementById('pvLiquidationActions');
+  const btnSendLiq = document.getElementById('btnSendLiquidationAlert');
+  const btnMarkLiq = document.getElementById('btnMarkLiquidated');
+  const viewerRole = appState.currentRole;
+
+  if (pvLiqBadge) {
+    if (paper.status !== 'Approved') {
+      pvLiqBadge.className = 'liquidation-chip neutral';
+      pvLiqBadge.textContent = 'Liquidation: Not Yet Disbursed';
+    } else if (paper.liquidationStatus === 'Liquidated') {
+      pvLiqBadge.className = 'liquidation-chip cleared';
+      pvLiqBadge.textContent = 'Liquidation Cleared ✓ (Accounting Verified)';
+    } else if (paper.liquidationStatus === 'Liquidation Submitted') {
+      pvLiqBadge.className = 'liquidation-chip submitted';
+      pvLiqBadge.textContent = 'Liquidation Submitted · Pending Head Verification';
+    } else if (paper.liquidationStatus === 'Liquidation Due Soon') {
+      pvLiqBadge.className = 'liquidation-chip urgent';
+      pvLiqBadge.textContent = `Liquidation Alert · Due ${paper.liquidationDue || 'Mar 22, 2027'}`;
+    } else {
+      pvLiqBadge.className = 'liquidation-chip pending';
+      pvLiqBadge.textContent = `Pending Liquidation · Due ${paper.liquidationDue || 'May 15, 2027'}`;
+    }
+  }
+  if (pvLiqFileNote) {
+    if (paper.liquidationFile) {
+      pvLiqFileNote.style.display = 'block';
+      pvLiqFileNote.textContent = `Uploaded proof: ${paper.liquidationFile}${paper.liquidationNotes ? ' — ' + paper.liquidationNotes : ''}`;
+    } else {
+      pvLiqFileNote.style.display = 'none';
+      pvLiqFileNote.textContent = '';
+    }
+  }
+  if (pvLiqActions) {
+    const canManageLiq = paper.status === 'Approved' && paper.liquidationStatus !== 'Liquidated' &&
+      (viewerRole === 'Research Head' || viewerRole === 'College Research Facilitator');
+    pvLiqActions.style.display = canManageLiq ? 'flex' : 'none';
+    if (btnSendLiq) btnSendLiq.style.display = (canManageLiq && paper.liquidationStatus !== 'Liquidation Submitted') ? 'inline-flex' : 'none';
+    if (btnMarkLiq) btnMarkLiq.style.display = (canManageLiq && viewerRole === 'Research Head') ? 'inline-flex' : 'none';
+  }
   if (pvAbstract) pvAbstract.textContent = paper.abstract || 'No abstract provided.';
   if (pvMethodology) pvMethodology.textContent = paper.methodology || 'Methodology documentation on file with College Research Coordinator.';
   if (remarksInput) remarksInput.value = paper.remarks || '';
@@ -1641,21 +1925,26 @@ function openProposalViewer(code) {
     }
   }
 
-  // Update button active states and enforce role-based approval ceiling
+  // Update button active states and enforce role-based status permissions
   const decisionBtns = document.querySelectorAll('.decision-btn');
   decisionBtns.forEach(btn => {
     const btnStatus = btn.getAttribute('data-status');
     const isHeadOnlyAction = btnStatus === 'Approved';
-    const isBtnAllowed = isResearchHead || (isFacilitator && !isHeadOnlyAction && !isAlreadyApproved);
+    const isFacilitatorOnlyAction = btnStatus === 'Endorsed to Research Head';
     const isLockedForFacilitator = isFacilitator && isHeadOnlyAction;
+    const isLockedForHead = isResearchHead && isFacilitatorOnlyAction;
+    const isBtnAllowed = (isResearchHead && !isFacilitatorOnlyAction) || (isFacilitator && !isHeadOnlyAction && !isAlreadyApproved);
 
     btn.disabled = !isBtnAllowed;
     btn.style.opacity = isBtnAllowed ? '1' : '0.48';
     btn.style.cursor = isBtnAllowed ? 'pointer' : 'not-allowed';
     btn.classList.toggle('head-only-locked', isLockedForFacilitator);
+    btn.classList.toggle('facilitator-only-locked', isLockedForHead);
 
     if (isLockedForFacilitator) {
       btn.title = 'Final Approved status is reserved exclusively for the Research Head.';
+    } else if (isLockedForHead) {
+      btn.title = 'You are the Research Head — only College Research Facilitators endorse proposals to the Research Head.';
     } else if (isFacilitator && isAlreadyApproved) {
       btn.title = 'This proposal already has final approval from the Research Head.';
     } else if (!isReviewer) {
@@ -1674,6 +1963,69 @@ function openProposalViewer(code) {
     remarksInput.placeholder = canEditPaper 
       ? 'Enter evaluation notes, technical remarks, endorsement commentary, or required revision points for the author...'
       : 'Review remarks and facilitator feedback are displayed in this view.';
+  }
+
+  // Reset pending selection & configure Submit / Reminder preview bar
+  appState.pendingReviewStatus = null;
+  const submitRow = document.getElementById('pvSubmitRow');
+  const submitBtn = document.getElementById('btnSubmitReviewDecision');
+  const previewBox = document.getElementById('pvRoutingPreview');
+  const previewText = document.getElementById('pvRoutingPreviewText');
+
+  if (submitRow) {
+    submitRow.style.display = canEditPaper ? 'flex' : 'none';
+  }
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.style.opacity = '0.55';
+    submitBtn.style.cursor = 'not-allowed';
+  }
+  if (previewBox) {
+    previewBox.classList.remove('ready', 'sent');
+  }
+  if (previewText) {
+    previewText.innerHTML = 'Click a status button above to see who will receive the reminder, then click <strong>Submit &amp; Send Reminder</strong>.';
+  }
+
+  // Show "Upload Revised Manuscript & Resubmit" panel when Faculty Researcher opens a "Revision Required" paper
+  const revSection = document.getElementById('pvRevisionUploadSection');
+  const revNotesInput = document.getElementById('revNotesInput');
+  const revChipWrap = document.getElementById('revSelectedFileChip');
+  const revFileInput = document.getElementById('revFileInput');
+  appState.pendingRevisionFileName = '';
+  if (revSection) {
+    const canUploadRevision = role === 'Faculty Researcher' && paper.status === 'Revision Required';
+    revSection.style.display = canUploadRevision ? 'block' : 'none';
+  }
+  if (revNotesInput) revNotesInput.value = '';
+  if (revFileInput) revFileInput.value = '';
+  if (revChipWrap) {
+    revChipWrap.innerHTML = `<span class="file-chip">Default if none picked: ${paper.code}_Revised_Manuscript_v2.pdf</span>`;
+  }
+
+  // Show "Upload Liquidation Report & Accounting Receiving Copy" panel when Faculty Researcher opens an approved paper pending liquidation
+  const liqUploadSection = document.getElementById('pvLiquidationUploadSection');
+  const liqNotesInput = document.getElementById('liqNotesInput');
+  const liqChipWrap = document.getElementById('liqSelectedFileChip');
+  const liqFileInput = document.getElementById('liqFileInput');
+  appState.pendingLiquidationFileName = '';
+  if (liqUploadSection) {
+    const canUploadLiquidation = role === 'Faculty Researcher' &&
+      paper.status === 'Approved' &&
+      paper.liquidationStatus !== 'Liquidated' &&
+      paper.liquidationStatus !== 'Liquidation Submitted';
+    liqUploadSection.style.display = canUploadLiquidation ? 'block' : 'none';
+  }
+  if (liqNotesInput) liqNotesInput.value = '';
+  if (liqFileInput) liqFileInput.value = '';
+  if (liqChipWrap) {
+    liqChipWrap.innerHTML = `<span class="file-chip">Default if none picked: ${paper.code}_Liquidation_Report_ORs.pdf</span>`;
+  }
+
+  // Keep manuscript card filename in sync with latest uploaded revision
+  const msNameEl = document.querySelector && document.querySelector('.manuscript-card .doc-filename');
+  if (msNameEl && paper.documents && paper.documents[0]) {
+    msNameEl.textContent = paper.documents[0].name;
   }
 
   const modal = document.getElementById('proposalViewerModal');
@@ -1749,14 +2101,14 @@ function handleProposalSubmit(event) {
   const budgetInput = document.getElementById('subBudget');
   const abstractInput = document.getElementById('subAbstract');
 
-  const title = titleInput ? titleInput.value.trim() : 'New Research Proposal';
+  const title = sanitizeInput(titleInput ? titleInput.value : '') || 'New Research Proposal';
   const college = collegeSelect ? collegeSelect.value : 'CCS';
-  const author = authorInput ? authorInput.value.trim() : 'Faculty Researcher';
-  const coAuthors = coAuthorsInput ? coAuthorsInput.value.trim() : '';
-  const email = emailInput ? emailInput.value.trim() : 'faculty@dmmmsu.edu.ph';
-  const thematic = thematicSelect ? thematicSelect.value : 'Smart Analytics and Engineering Innovations';
-  const budget = budgetInput ? budgetInput.value.trim() : '₱250,000.00';
-  const abstract = abstractInput ? abstractInput.value.trim() : '';
+  const author = sanitizeInput(authorInput ? authorInput.value : '') || 'Faculty Researcher';
+  const coAuthors = sanitizeInput(coAuthorsInput ? coAuthorsInput.value : '');
+  const email = sanitizeInput(emailInput ? emailInput.value : '') || 'faculty@dmmmsu.edu.ph';
+  const thematic = sanitizeInput(thematicSelect ? thematicSelect.value : '') || 'Smart Analytics and Engineering Innovations';
+  const budget = sanitizeInput(budgetInput ? budgetInput.value : '') || '₱250,000.00';
+  const abstract = sanitizeInput(abstractInput ? abstractInput.value : '');
 
   // College full name lookup
   const collegeNames = {
@@ -1843,6 +2195,438 @@ function handleProposalSubmit(event) {
   navigateTo('Research Tracker');
 }
 
+function getReviewReminderTarget(paper, status) {
+  const authorName = paper.author || 'Faculty Researcher';
+  const college = paper.college || 'Assigned College';
+  const headName = ROLE_USERS['Research Head'].name;
+  const headEmail = ROLE_USERS['Research Head'].email;
+  const facName = ROLE_USERS['College Research Facilitator'].name;
+  const facEmail = ROLE_USERS['College Research Facilitator'].email;
+  const authorEmail = authorName.toLowerCase().includes('rivera') ? 'arivera@dmmmsu.edu.ph' : 'researcher@dmmmsu.edu.ph';
+
+  if (status === 'Endorsed to Research Head') {
+    return {
+      recipientLabel: `Campus Research Head (${headName}) & Faculty Researcher (${authorName})`,
+      recipientEmail: headEmail,
+      subject: `Endorsed for Final Approval: ${paper.code}`,
+      summary: `Routed to ${headName} for final institutional approval; ${authorName} will also be notified.`
+    };
+  }
+  if (status === 'Revision Required') {
+    return {
+      recipientLabel: `Faculty Researcher (${authorName})`,
+      recipientEmail: authorEmail,
+      subject: `Revision Requested: ${paper.code}`,
+      summary: `Returned to ${authorName} with your remarks for manuscript revision and re-submission.`
+    };
+  }
+  if (status === 'Approved') {
+    return {
+      recipientLabel: `Faculty Researcher (${authorName}) & ${college} Facilitator (${facName})`,
+      recipientEmail: authorEmail,
+      subject: `Final Approval Granted: ${paper.code}`,
+      summary: `Official approval notice sent to ${authorName} and ${facName}; paper eligible for Public Research.`
+    };
+  }
+  return {
+    recipientLabel: `Faculty Researcher (${authorName}) & ${college} Facilitator (${facName})`,
+    recipientEmail: facEmail,
+    subject: `Under Facilitator Review: ${paper.code}`,
+    summary: `Status update sent to ${authorName} confirming active college facilitator evaluation.`
+  };
+}
+
+function selectReviewStatus(newStatus) {
+  const code = appState.currentViewingCode;
+  const paper = appState.papers.find(p => p.code === code);
+  if (!paper) return;
+
+  const role = appState.currentRole;
+  if (role !== 'Research Head' && role !== 'College Research Facilitator') {
+    alert('You do not have reviewer permissions to update research proposal status.');
+    return;
+  }
+  if (role === 'College Research Facilitator' && newStatus === 'Approved') {
+    alert('Final "Approved" status is reserved exclusively for the Research Head. College Research Facilitators can only endorse proposals up to "Endorsed to Research Head".');
+    return;
+  }
+  if (role === 'College Research Facilitator' && paper.status === 'Approved') {
+    alert('This proposal already has final approval from the Research Head and can no longer be modified by a College Research Facilitator.');
+    return;
+  }
+  if (role === 'Research Head' && newStatus === 'Endorsed to Research Head') {
+    alert('You are logged in as the Research Head. Only College Research Facilitators endorse proposals to the Research Head.');
+    return;
+  }
+
+  appState.pendingReviewStatus = newStatus;
+
+  // Highlight selected button
+  const decisionBtns = document.querySelectorAll('.decision-btn');
+  decisionBtns.forEach(btn => {
+    btn.classList.toggle('active-decision', btn.getAttribute('data-status') === newStatus);
+  });
+
+  const target = getReviewReminderTarget(paper, newStatus);
+  const previewBox = document.getElementById('pvRoutingPreview');
+  const previewText = document.getElementById('pvRoutingPreviewText');
+  const submitBtn = document.getElementById('btnSubmitReviewDecision');
+
+  if (previewBox) {
+    previewBox.classList.remove('sent');
+    previewBox.classList.add('ready');
+  }
+  if (previewText) {
+    previewText.innerHTML = `<strong>Reminder will be sent to:</strong> ${target.recipientLabel} — <em>${target.summary}</em>`;
+  }
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.style.opacity = '1';
+    submitBtn.style.cursor = 'pointer';
+  }
+}
+
+function handleRevisionFileSelect(files) {
+  if (!files || files.length === 0) return;
+  const file = files[0];
+  const safeName = sanitizeInput(file.name);
+  appState.pendingRevisionFileName = safeName;
+  const chipWrap = document.getElementById('revSelectedFileChip');
+  if (chipWrap) {
+    const sizeKb = file.size ? ` (${Math.max(1, Math.round(file.size / 1024))} KB)` : '';
+    chipWrap.innerHTML = `<span class="file-chip">✓ Attached: ${safeName}${sizeKb}</span>`;
+  }
+}
+
+function handleRevisionResubmit() {
+  const code = appState.currentViewingCode;
+  const paper = appState.papers.find(p => p.code === code);
+  if (!paper) return;
+
+  if (appState.currentRole !== 'Faculty Researcher') {
+    alert('Only the Faculty Researcher proponent can upload a revised manuscript.');
+    return;
+  }
+  if (paper.status !== 'Revision Required') {
+    alert('This proposal is not currently marked as Revision Required.');
+    return;
+  }
+
+  const notesEl = document.getElementById('revNotesInput');
+  const revNotes = sanitizeInput(notesEl ? notesEl.value : '') || 'Revised manuscript uploaded addressing all reviewer comments.';
+  const revFileName = appState.pendingRevisionFileName || `${paper.code}_Revised_Manuscript_v2.pdf`;
+  const user = ROLE_USERS['Faculty Researcher'];
+  const facName = ROLE_USERS['College Research Facilitator'].name;
+  const facEmail = ROLE_USERS['College Research Facilitator'].email;
+
+  // Update attached manuscript version and move back to Under Facilitator Review
+  if (paper.documents && paper.documents[0]) {
+    paper.documents[0].name = revFileName;
+  }
+  paper.status = 'Under Facilitator Review';
+  paper.progress = 38;
+  paper.tone = 'amber';
+  paper.remarks = `Revised manuscript (${revFileName}) submitted by ${user.name}: ${revNotes}`;
+
+  // Send automatic reminder to College Research Facilitator
+  const remId = `rem-rev-${Date.now()}`;
+  appState.reminders.unshift({
+    id: remId,
+    title: `Revised Manuscript Resubmitted: ${paper.code}`,
+    audience: `College Research Facilitator (${facName})`,
+    date: 'Just now · Auto-sent',
+    state: 'Sent'
+  });
+  appState.sentReminderIds.push(remId);
+
+  // Record in Access & Logs
+  appState.recentActivity.unshift({
+    initial: user.avatar,
+    name: user.name,
+    action: `Uploaded revised manuscript (${revFileName}) for “${paper.title}” · Reminder sent to ${facName}`,
+    time: 'Just now'
+  });
+
+  // Sync to backend (best-effort)
+  try {
+    const apiPaperId = paper.code.startsWith('IMSR-') ? paper.code
+      : paper.code === 'CE-2027-024' ? 'IMSR-2027-0104'
+      : 'IMSR-2027-0102';
+    fetch(`/api/papers/${apiPaperId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        status: 'Under Facilitator Review',
+        feedback: paper.remarks,
+        actingUser: user.name,
+        actingRole: 'Faculty Researcher',
+        isRevisionResubmit: true
+      })
+    }).catch(() => {});
+
+    fetch('/api/reminders/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        paperId: apiPaperId,
+        paperTitle: paper.title,
+        recipientName: `College Research Facilitator (${facName})`,
+        recipientEmail: facEmail,
+        type: `Revised Manuscript Resubmitted: ${paper.code}`,
+        trigger: 'Researcher Revision Upload',
+        sentBy: `${user.name} (Faculty Researcher)`,
+        actingRole: 'Faculty Researcher',
+        messageSnippet: revNotes
+      })
+    }).catch(() => {});
+  } catch (err) {}
+
+  // Refresh background pages & modal
+  if (appState.currentPage === 'Research Tracker') {
+    handleTrackerFilter();
+  } else if (appState.currentPage === 'Overview') {
+    renderOverviewPage();
+  }
+  openProposalViewer(code);
+
+  const toast = document.getElementById('pvActionToast');
+  if (toast) {
+    toast.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span><strong>Revised Manuscript Submitted!</strong> Uploaded <strong>${revFileName}</strong> and sent reminder to <strong>College Research Facilitator (${facName})</strong>.</span>
+      </div>
+    `;
+    toast.style.display = 'block';
+    setTimeout(() => { if (toast) toast.style.display = 'none'; }, 5000);
+  }
+}
+
+function handleLiquidationFileSelect(files) {
+  if (!files || files.length === 0) return;
+  const file = files[0];
+  const safeName = sanitizeInput(file.name) || 'Liquidation_Report_ORs.pdf';
+  appState.pendingLiquidationFileName = safeName;
+  const chipWrap = document.getElementById('liqSelectedFileChip');
+  if (chipWrap) {
+    const sizeKb = file.size ? Math.max(1, Math.round(file.size / 1024)) : 410;
+    chipWrap.innerHTML = `<span class="file-chip ready-chip">✓ Ready to upload: ${safeName} (${sizeKb} KB)</span>`;
+  }
+}
+
+function handleLiquidationReportSubmit() {
+  const code = appState.currentViewingCode;
+  const paper = appState.papers.find(p => p.code === code);
+  if (!paper) return;
+
+  if (appState.currentRole !== 'Faculty Researcher') {
+    alert('Only the Faculty Researcher can upload a liquidation report for their funded study.');
+    return;
+  }
+  if (paper.status !== 'Approved') {
+    alert('Liquidation reports can only be uploaded for approved funded studies.');
+    return;
+  }
+
+  const notesInput = document.getElementById('liqNotesInput');
+  const liqNotes = sanitizeInput(notesInput ? notesInput.value : '') || 'Submitted original Official Receipts to Accounting Office and uploaded stamped Liquidation Report copy.';
+  const liqFileName = appState.pendingLiquidationFileName || `${paper.code}_Liquidation_Report_ORs.pdf`;
+  const user = ROLE_USERS['Faculty Researcher'];
+  const headName = ROLE_USERS['Research Head'].name;
+  const headEmail = ROLE_USERS['Research Head'].email;
+
+  paper.liquidationStatus = 'Liquidation Submitted';
+  paper.liquidationFile = liqFileName;
+  paper.liquidationNotes = liqNotes;
+  appState.pendingLiquidationFileName = '';
+
+  if (Array.isArray(paper.documents)) {
+    const existing = paper.documents.find(d => d.id === 'liquidation');
+    if (existing) {
+      existing.name = liqFileName;
+    } else {
+      paper.documents.push({
+        id: 'liquidation',
+        name: liqFileName,
+        size: '620 KB',
+        type: 'PDF',
+        label: 'Liquidation Report & Accounting Receiving Copy',
+        badge: 'Uploaded by Researcher'
+      });
+    }
+  }
+
+  const remId = `rem-liq-sub-${Date.now()}`;
+  appState.reminders.unshift({
+    id: remId,
+    title: `Liquidation Report Uploaded: ${paper.code} (${paper.budget})`,
+    audience: `Campus Research Head (${headName}) & Accounting Office`,
+    date: 'Just now · Auto-sent',
+    state: 'Sent',
+    category: 'Liquidation'
+  });
+  appState.sentReminderIds.push(remId);
+
+  appState.recentActivity.unshift({
+    initial: user.avatar,
+    name: user.name,
+    action: `Uploaded Liquidation Report (${liqFileName}) for “${paper.title}” · Notified ${headName}`,
+    time: 'Just now'
+  });
+
+  try {
+    fetch('/api/reminders/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        paperId: paper.code,
+        paperTitle: paper.title,
+        recipientName: `Campus Research Head (${headName}) & Accounting Office`,
+        recipientEmail: headEmail,
+        type: `Liquidation Report Uploaded: ${paper.code}`,
+        trigger: 'Researcher Liquidation Upload',
+        sentBy: `${user.name} (Faculty Researcher)`,
+        actingRole: 'Faculty Researcher',
+        messageSnippet: `${liqFileName} — ${liqNotes}`
+      })
+    }).catch(() => {});
+  } catch (err) {}
+
+  if (appState.currentPage === 'Overview') renderOverviewPage();
+  if (appState.currentPage === 'Reminders') renderRemindersPage();
+  openProposalViewer(code);
+
+  const toast = document.getElementById('pvActionToast');
+  if (toast) {
+    toast.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span><strong>Liquidation Report Submitted!</strong> Uploaded <strong>${liqFileName}</strong> and notified <strong>Campus Research Head (${headName})</strong> for verification.</span>
+      </div>
+    `;
+    toast.style.display = 'block';
+    setTimeout(() => { if (toast) toast.style.display = 'none'; }, 5000);
+  }
+}
+
+function sendLiquidationAlertForCurrentPaper() {
+  const code = appState.currentViewingCode;
+  const paper = appState.papers.find(p => p.code === code);
+  if (!paper) return;
+
+  const role = appState.currentRole;
+  if (role !== 'Research Head' && role !== 'College Research Facilitator') {
+    alert('Only the Research Head or College Research Facilitator can send grant liquidation alerts.');
+    return;
+  }
+  if (paper.status !== 'Approved') {
+    alert('Liquidation alerts apply only to approved funded research studies.');
+    return;
+  }
+
+  const user = ROLE_USERS[role];
+  const authorName = paper.author || 'Faculty Researcher';
+  const authorEmail = authorName.toLowerCase().includes('rivera') ? 'arivera@dmmmsu.edu.ph' : 'researcher@dmmmsu.edu.ph';
+  const dueText = paper.liquidationDue || 'May 15, 2027';
+  const remId = `rem-liq-${Date.now()}`;
+
+  appState.reminders.unshift({
+    id: remId,
+    title: `Grant Liquidation Alert: ${paper.code} (${paper.budget} due ${dueText})`,
+    audience: `Faculty Researcher (${authorName}) & Accounting Office`,
+    date: 'Just now · Sent',
+    state: 'Sent',
+    category: 'Liquidation'
+  });
+  appState.sentReminderIds.push(remId);
+
+  appState.recentActivity.unshift({
+    initial: user.avatar,
+    name: user.name,
+    action: `Sent Grant Liquidation Alert for “${paper.title}” (${paper.code}) to ${authorName}`,
+    time: 'Just now'
+  });
+
+  try {
+    fetch('/api/reminders/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        paperId: paper.code,
+        paperTitle: paper.title,
+        recipientName: `${authorName} & Campus Accounting Office`,
+        recipientEmail: authorEmail,
+        type: `Grant Liquidation Alert: ${paper.code}`,
+        trigger: '1-Click Liquidation Alert',
+        sentBy: `${user.name} (${role})`,
+        actingRole: role,
+        messageSnippet: `Please submit official receipts and financial liquidation report for ${paper.budget} by ${dueText}.`
+      })
+    }).catch(() => {});
+  } catch (err) {}
+
+  if (appState.currentPage === 'Reminders') renderRemindersPage();
+  if (appState.currentPage === 'Overview') renderOverviewPage();
+
+  const toast = document.getElementById('pvActionToast');
+  if (toast) {
+    toast.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span><strong>Grant Liquidation Alert Sent!</strong> Notified <strong>${authorName}</strong> and logged the liquidation deadline (${dueText}) in Reminders.</span>
+      </div>
+    `;
+    toast.style.display = 'block';
+    setTimeout(() => { if (toast) toast.style.display = 'none'; }, 5000);
+  }
+}
+
+function markCurrentPaperLiquidated() {
+  const code = appState.currentViewingCode;
+  const paper = appState.papers.find(p => p.code === code);
+  if (!paper) return;
+
+  if (appState.currentRole !== 'Research Head') {
+    alert('Only the Campus Research Head can mark a research grant as fully liquidated.');
+    return;
+  }
+
+  paper.liquidationStatus = 'Liquidated';
+  const user = ROLE_USERS['Research Head'];
+  appState.recentActivity.unshift({
+    initial: user.avatar,
+    name: user.name,
+    action: `Marked grant liquidated for “${paper.title}” (${paper.code} · ${paper.budget})`,
+    time: 'Just now'
+  });
+
+  if (appState.currentPage === 'Overview') renderOverviewPage();
+  if (appState.currentPage === 'Reminders') renderRemindersPage();
+  openProposalViewer(code);
+
+  const toast = document.getElementById('pvActionToast');
+  if (toast) {
+    toast.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span><strong>Liquidation Verified!</strong> ${paper.code} (${paper.budget}) is now marked as <strong>Liquidated</strong>.</span>
+      </div>
+    `;
+    toast.style.display = 'block';
+    setTimeout(() => { if (toast) toast.style.display = 'none'; }, 5000);
+  }
+}
+
+function submitReviewDecision() {
+  if (!appState.pendingReviewStatus) {
+    alert('Please click one of the status buttons above first before submitting.');
+    return;
+  }
+  const chosenStatus = appState.pendingReviewStatus;
+  appState.pendingReviewStatus = null;
+  handleReviewDecision(chosenStatus);
+}
+
 function handleReviewDecision(newStatus) {
   const code = appState.currentViewingCode;
   const paper = appState.papers.find(p => p.code === code);
@@ -1864,9 +2648,13 @@ function handleReviewDecision(newStatus) {
     alert('This proposal already has final approval from the Research Head and can no longer be modified by a College Research Facilitator.');
     return;
   }
+  if (role === 'Research Head' && newStatus === 'Endorsed to Research Head') {
+    alert('You are logged in as the Research Head. Only College Research Facilitators endorse proposals to the Research Head.');
+    return;
+  }
 
   const remarksInput = document.getElementById('proposalReviewRemarks');
-  const remarksText = remarksInput ? remarksInput.value.trim() : '';
+  const remarksText = sanitizeInput(remarksInput ? remarksInput.value : '');
 
   // Update paper attributes
   paper.status = newStatus;
@@ -1884,18 +2672,36 @@ function handleReviewDecision(newStatus) {
   } else if (newStatus === 'Approved') {
     paper.progress = 100;
     paper.tone = 'green';
+    if (!paper.liquidationStatus || paper.liquidationStatus === 'Not Yet Disbursed') {
+      paper.liquidationStatus = 'Pending Liquidation';
+      paper.liquidationDue = paper.liquidationDue || 'May 15, 2027';
+    }
   }
 
-  // Audit trail log
+  // Determine automatic reminder recipient(s)
+  const target = getReviewReminderTarget(paper, newStatus);
   const user = ROLE_USERS[role];
+
+  // Add automatic reminder to Reminders list so it shows up immediately
+  const remId = `rem-status-${Date.now()}`;
+  appState.reminders.unshift({
+    id: remId,
+    title: target.subject,
+    audience: target.recipientLabel,
+    date: 'Just now · Auto-sent',
+    state: 'Sent'
+  });
+  appState.sentReminderIds.push(remId);
+
+  // Audit trail log
   appState.recentActivity.unshift({
     initial: user.avatar,
     name: user.name,
-    action: `${newStatus === 'Approved' ? 'Approved' : 'Updated status to “' + newStatus + '” for'} “${paper.title}”`,
+    action: `${newStatus === 'Approved' ? 'Approved' : 'Updated status to “' + newStatus + '” for'} “${paper.title}” · Reminder sent to ${target.recipientLabel}`,
     time: 'Just now'
   });
 
-  // Attempt backend API sync
+  // Attempt backend API sync (status update + reminder dispatch)
   try {
     const apiPaperId = paper.code.startsWith('IMSR-') ? paper.code
       : paper.code === 'CCS-2027-018' ? 'IMSR-2027-0101'
@@ -1913,20 +2719,23 @@ function handleReviewDecision(newStatus) {
         actingRole: role
       })
     }).catch(e => console.log('API sync skipped (client-mode):', e));
-  } catch (err) {}
 
-  // Show Toast Inside Viewer
-  const toast = document.getElementById('pvActionToast');
-  if (toast) {
-    toast.innerHTML = `
-      <div style="display:flex;align-items:center;gap:8px;">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-        <span>Status updated to <strong>${newStatus}</strong> (${paper.progress}%). Reviewer remarks recorded.</span>
-      </div>
-    `;
-    toast.style.display = 'block';
-    setTimeout(() => { if (toast) toast.style.display = 'none'; }, 4000);
-  }
+    fetch('/api/reminders/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        paperId: apiPaperId,
+        paperTitle: paper.title,
+        recipientName: target.recipientLabel,
+        recipientEmail: target.recipientEmail,
+        type: target.subject,
+        trigger: 'Automatic Status Routing',
+        sentBy: `${user.name} (${role})`,
+        actingRole: role,
+        messageSnippet: remarksText || target.summary
+      })
+    }).catch(() => {});
+  } catch (err) {}
 
   // Refresh background views
   if (appState.currentPage === 'Research Tracker') {
@@ -1937,6 +2746,29 @@ function handleReviewDecision(newStatus) {
   
   // Re-run openProposalViewer to refresh badges and button highlights in open modal
   openProposalViewer(code);
+
+  // Show Confirmation Toast Inside Viewer (top) AND Confirmation Banner right next to Submit
+  const toast = document.getElementById('pvActionToast');
+  if (toast) {
+    toast.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span>Status submitted as <strong>${newStatus}</strong> (${paper.progress}%). Reminder sent to <strong>${target.recipientLabel}</strong>.</span>
+      </div>
+    `;
+    toast.style.display = 'block';
+    setTimeout(() => { if (toast) toast.style.display = 'none'; }, 5000);
+  }
+
+  const previewBox = document.getElementById('pvRoutingPreview');
+  const previewText = document.getElementById('pvRoutingPreviewText');
+  if (previewBox) {
+    previewBox.classList.remove('ready');
+    previewBox.classList.add('sent');
+  }
+  if (previewText) {
+    previewText.innerHTML = `<strong>✓ Decision Submitted &amp; Reminder Sent!</strong> Status is now <strong>${newStatus}</strong> (${paper.progress}%). Notification delivered to <strong>${target.recipientLabel}</strong>.`;
+  }
 }
 
 function openManuscriptReader() {

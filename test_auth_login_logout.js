@@ -60,7 +60,7 @@ async function verifyAuthFlow() {
     classList: { toggle: () => {}, contains: () => false },
     querySelectorAll: () => []
   });
-  ['loginScreen', 'loginEmail', 'loginPassword', 'loginError', 'appShell', 'visitorLogo', 'topSearchIcon', 'topBellIcon', 'roleAvatar', 'roleName', 'roleDesc', 'roleSelect', 'greetingHeading', 'sidebarNav'].forEach(id => {
+  ['loginScreen', 'loginEmail', 'loginPassword', 'loginError', 'btnLoginSubmit', 'appShell', 'visitorLogo', 'topSearchIcon', 'topBellIcon', 'roleAvatar', 'roleName', 'roleDesc', 'roleSelect', 'greetingHeading', 'sidebarNav'].forEach(id => {
     mockEls[id] = makeEl();
   });
 
@@ -109,8 +109,41 @@ async function verifyAuthFlow() {
   vm.runInContext('handleLogout(); loginWithDemoAccount("Public Visitor");', sandbox);
   assert('1-Click Demo Public Visitor routes directly to Public Research', mockEls.loginScreen.style.display === 'none' && vm.runInContext('appState.currentRole === "Public Visitor" && appState.currentPage === "Public Research"', sandbox));
 
-  console.log('\n--- 4. Testing Backend REST Auth Endpoints ---');
+  // Security Control 1: 15-Minute Inactivity Auto-Logout
+  vm.runInContext('loginWithDemoAccount("Research Head");', sandbox);
+  const autoLoggedOut = vm.runInContext('checkInactivityTimeout(Date.now() + 15 * 60 * 1000 + 1000);', sandbox);
+  assert('15-minute inactivity triggers automatic logout and displays session expiry notice', autoLoggedOut === true && mockEls.loginScreen.style.display === 'flex' && mockEls.loginError.textContent.includes('15 minutes'));
+
+  // Security Control 2: 5-Wrong-Password Temporary Lockout (Frontend)
+  mockEls.loginEmail.value = 'mflores@dmmmsu.edu.ph';
+  mockEls.loginPassword.value = 'badpass';
+  for (let i = 0; i < 5; i++) {
+    vm.runInContext('handleLoginSubmit({ preventDefault() {} });', sandbox);
+  }
+  assert('5 consecutive wrong passwords trigger 15-minute lockout and disable submit button', vm.runInContext('appState.loginLockedUntil > Date.now()', sandbox) && mockEls.btnLoginSubmit.disabled === true && mockEls.loginError.textContent.includes('Security Lockout'));
+
+  // Even with right password, manual login stays locked during lockout window
+  mockEls.loginPassword.value = 'demo1234';
+  vm.runInContext('handleLoginSubmit({ preventDefault() {} });', sandbox);
+  assert('Manual login blocked while 15-minute lockout is active', vm.runInContext('!appState.isAuthenticated', sandbox));
+
+  // Demo button still recovers cleanly for live presentations
+  vm.runInContext('loginWithDemoAccount("Research Head");', sandbox);
+  assert('1-Click Demo Account unlocks and signs in cleanly for demo', vm.runInContext('appState.isAuthenticated && appState.failedLoginAttempts === 0', sandbox));
+
+  // Security Control 3: HTML / XSS Input Sanitization (Frontend)
+  const sanitized = vm.runInContext('sanitizeInput("<script>alert(1)</script><b>Research</b> javascript:void(0)")', sandbox);
+  assert('Frontend sanitizeInput strips <script>, javascript:, and escapes HTML tags', !sanitized.includes('<script>') && !sanitized.includes('<b>') && !sanitized.toLowerCase().includes('javascript:') && sanitized.includes('&lt;b&gt;Research&lt;/b&gt;'));
+
+  console.log('\n--- 4. Testing Backend REST Auth, Lockout & Sanitization Endpoints ---');
   const base = 'http://localhost:3000';
+
+  // Reset any prior rate limit via valid login
+  await fetch(`${base}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ demo: true, role: 'Research Head' })
+  });
 
   const badRes = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
@@ -118,6 +151,27 @@ async function verifyAuthFlow() {
     body: JSON.stringify({ email: 'mflores@dmmmsu.edu.ph', password: 'wrong' })
   });
   assert('POST /api/auth/login rejects invalid credentials with HTTP 401', badRes.status === 401);
+
+  // Trigger 4 more failed attempts -> 5th returns HTTP 429 Too Many Requests
+  let fifthStatus = 0;
+  for (let i = 0; i < 4; i++) {
+    const r = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'mflores@dmmmsu.edu.ph', password: 'wrong' })
+    });
+    fifthStatus = r.status;
+  }
+  assert('Backend triggers HTTP 429 lockout on 5th consecutive failed password', fifthStatus === 429);
+
+  // Clear lockout via demo sign-in so subsequent checks succeed
+  const demoUnlockRes = await fetch(`${base}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ demo: true, role: 'Faculty Researcher' })
+  });
+  const demoData = await demoUnlockRes.json();
+  assert('POST /api/auth/login supports 1-click demo sign-in with HTTP 200', demoUnlockRes.status === 200 && demoData.user.role === 'Faculty Researcher');
 
   const goodRes = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
@@ -127,20 +181,26 @@ async function verifyAuthFlow() {
   const goodData = await goodRes.json();
   assert('POST /api/auth/login accepts valid credentials with HTTP 200', goodRes.status === 200 && goodData.success && goodData.user.role === 'Research Head');
 
-  const demoRes = await fetch(`${base}/api/auth/login`, {
+  // Verify backend HTML/XSS sanitization on POST /api/papers
+  const xssPaperRes = await fetch(`${base}/api/papers`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ demo: true, role: 'Faculty Researcher' })
+    body: JSON.stringify({
+      title: '<script>alert("xss")</script>Clean <b>Title</b>',
+      leadAuthor: 'Dr. Test',
+      college: 'CCS',
+      abstract: 'Testing <img src=x onerror=alert(1)> sanitization'
+    })
   });
-  const demoData = await demoRes.json();
-  assert('POST /api/auth/login supports 1-click demo sign-in with HTTP 200', demoRes.status === 200 && demoData.user.role === 'Faculty Researcher');
+  const xssPaperData = await xssPaperRes.json();
+  assert('Backend POST /api/papers strips <script> and escapes HTML tags', xssPaperRes.status === 201 && !xssPaperData.paper.title.includes('<script>') && !xssPaperData.paper.title.includes('<b>') && xssPaperData.paper.title.includes('&lt;b&gt;Title&lt;/b&gt;'));
 
   const outRes = await fetch(`${base}/api/auth/logout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ user: 'Dr. Angela Rivera', role: 'Faculty Researcher' })
+    body: JSON.stringify({ user: 'Dr. Angela Rivera', role: 'Faculty Researcher', reason: 'inactivity_timeout' })
   });
-  assert('POST /api/auth/logout returns HTTP 200', outRes.status === 200);
+  assert('POST /api/auth/logout logs inactivity auto-logout with HTTP 200', outRes.status === 200);
 
   if (failed) {
     console.error('\n>>> AUTH VERIFICATION FAILED! <<<');
